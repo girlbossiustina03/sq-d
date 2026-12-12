@@ -70,6 +70,8 @@ def init_state() -> None:
         st.session_state.invite_link = ""
     if "revealed_drop" not in st.session_state:
         st.session_state.revealed_drop = None
+    if "open_tiers" not in st.session_state:
+        st.session_state.open_tiers = set()
 
 
 def inject_custom_css() -> None:
@@ -77,7 +79,7 @@ def inject_custom_css() -> None:
     st.markdown(
         f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
 
 :root {{
     --neon-green: {NEON_GREEN};
@@ -318,22 +320,53 @@ h1, h2, h3, h4 {{
     border-color: {NEON_YELLOW};
 }}
 
-/* Perk Tier Row */
-.perk-row {{
-    background: rgba(15, 19, 26, 0.9);
+/* Vertical Tier Progression & Pressable Locks */
+.tier-connector {{
+    width: 3px;
+    height: 16px;
+    margin: 2px auto;
+    border-radius: 999px;
+    background: #232A36;
+}}
+
+.tier-connector-unlocked {{
+    background: linear-gradient(180deg, {NEON_GREEN}, rgba(71, 250, 47, 0.45));
+    box-shadow: 0 0 10px rgba(71, 250, 47, 0.45);
+}}
+
+.tier-detail-card {{
+    background: rgba(15, 19, 26, 0.92);
     border: 1px solid {BORDER_SUBTLE};
     border-radius: 12px;
     padding: 12px 15px;
-    margin-bottom: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    margin: 6px 0 4px 0;
 }}
 
-.perk-row-unlocked {{
-    border-color: rgba(71, 250, 47, 0.45);
-    background: linear-gradient(90deg, rgba(71, 250, 47, 0.08), rgba(15, 19, 26, 0.95));
+.tier-detail-card-unlocked {{
+    border-color: rgba(71, 250, 47, 0.55);
+    background: linear-gradient(90deg, rgba(71, 250, 47, 0.10), rgba(15, 19, 26, 0.96));
+    box-shadow: 0 0 18px rgba(71, 250, 47, 0.08);
+}}
+
+.tier-summary-box {{
+    background: rgba(12, 15, 20, 0.95);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+}}
+
+.tier-chip-unlocked {{
+    display: inline-block;
+    background: rgba(71, 250, 47, 0.14);
+    border: 1px solid rgba(71, 250, 47, 0.5);
+    color: {NEON_GREEN};
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin: 6px 6px 0 0;
 }}
 
 /* Wrapped Story Poster */
@@ -380,21 +413,46 @@ h1, h2, h3, h4 {{
 }}
 
 /* Streamlit Tabs Override (React Aria in Streamlit 1.68+ & BaseWeb fallback) */
+[data-testid="stTabs"] {{
+    width: 100% !important;
+}}
+
+[data-testid="stTabs"] > div {{
+    width: 100% !important;
+    align-items: center !important;
+}}
+
+[data-testid="stTabs"] [data-testid="stTabPanel"] {{
+    width: 100% !important;
+}}
+
+[data-testid="stTabsScrollLeft"],
+[data-testid="stTabsScrollRight"] {{
+    display: none !important;
+}}
+
 .stTabs [role="tablist"],
 .stTabs .react-aria-TabList,
 .stTabs [data-baseweb="tab-list"] {{
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;
-    flex-wrap: wrap !important;
-    gap: 8px !important;
+    align-self: center !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
     width: fit-content !important;
     max-width: 100% !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
     margin: 0 auto 16px auto !important;
     background: rgba(12, 15, 20, 0.9) !important;
     border: 1px solid {BORDER_SUBTLE} !important;
-    border-radius: 14px !important;
-    padding: 6px 10px !important;
+    border-radius: 12px !important;
+    padding: 4px 6px !important;
+}}
+
+.stTabs [role="tablist"]::-webkit-scrollbar {{
+    display: none !important;
 }}
 
 .stTabs [role="tablist"]::after,
@@ -405,13 +463,15 @@ h1, h2, h3, h4 {{
 .stTabs [data-testid="stTab"],
 .stTabs [role="tab"],
 .stTabs [data-baseweb="tab"] {{
-    height: 42px !important;
-    border-radius: 10px !important;
-    padding: 0 18px !important;
-    font-family: 'Syne', sans-serif !important;
-    font-weight: 800 !important;
-    font-size: 0.92rem !important;
-    letter-spacing: 0.01em !important;
+    height: 34px !important;
+    border-radius: 8px !important;
+    padding: 0 11px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    font-family: 'Chakra Petch', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.02em !important;
     color: {TEXT_MUTED} !important;
     background: transparent !important;
     border: 1px solid transparent !important;
@@ -422,10 +482,11 @@ h1, h2, h3, h4 {{
 .stTabs [data-testid="stTab"] [data-testid="stMarkdownContainer"] p,
 .stTabs [role="tab"] p,
 .stTabs [data-baseweb="tab"] p {{
-    font-family: 'Syne', sans-serif !important;
-    font-weight: 800 !important;
-    font-size: 0.92rem !important;
-    letter-spacing: 0.01em !important;
+    font-family: 'Chakra Petch', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 0.78rem !important;
+    letter-spacing: 0.02em !important;
+    white-space: nowrap !important;
     color: inherit !important;
     margin: 0 !important;
 }}
@@ -762,33 +823,94 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             unsafe_allow_html=True,
         )
 
-        st.markdown("#### Squad Milestone Perks")
+        st.markdown("#### Squad Milestone Perks (Vertical Tier Locks)")
+        st.caption("Press any lock below to inspect the tier and see the rewards you have unlocked.")
+
         tiers = [
-            (2, "Tier 1 · 2 Friends", "Early Bird price locked for the entire squad"),
+            (
+                2,
+                "Tier 1 · 2 Friends",
+                f"Early Bird price locked for the entire squad ({meta['locked_price']} RON vs {meta['wave_price']} RON)",
+            ),
             (4, "Tier 2 · 4 Friends", "FREE FAST-LANE entry at festival gates"),
             (6, "Tier 3 · 6 Friends", "50 RON WRISTBAND CREDIT each + Secret Bar Access"),
         ]
-        for req, title, desc in tiers:
+
+        unlocked_tiers = []
+        for idx, (req, title, desc) in enumerate(tiers):
             unlocked = paid_count >= req
-            row_cls = "perk-row perk-row-unlocked" if unlocked else "perk-row"
-            badge = (
-                "<span class='badge green-badge'>UNLOCKED</span>"
-                if unlocked
-                else f"<span class='badge muted-badge'>NEED {req - paid_count} MORE</span>"
-            )
-            icon = "✅" if unlocked else "🔒"
-            st.markdown(
-                f"""
-<div class="{row_cls}">
-    <div>
-        <div style="font-weight:700; font-size:0.92rem; color:#F8FAFC;">{icon} {title}</div>
-        <div style="font-size:0.84rem; color:{TEXT_MUTED}; margin-top:2px;">{desc}</div>
+            is_open = req in st.session_state.open_tiers
+            if unlocked:
+                unlocked_tiers.append(title)
+
+            lock_icon = "🔓" if unlocked else "🔒"
+            status_text = "UNLOCKED" if unlocked else f"NEED {req - paid_count} MORE"
+            caret = "▾" if is_open else "▸"
+            btn_label = f"{lock_icon}  {title}  ·  {status_text}  {caret}"
+
+            if st.button(
+                btn_label,
+                key=f"tier_lock_{req}",
+                type="primary" if unlocked else "secondary",
+                use_container_width=True,
+            ):
+                if is_open:
+                    st.session_state.open_tiers.discard(req)
+                else:
+                    st.session_state.open_tiers.add(req)
+                st.rerun()
+
+            if is_open:
+                card_cls = (
+                    "tier-detail-card tier-detail-card-unlocked"
+                    if unlocked
+                    else "tier-detail-card"
+                )
+                badge = (
+                    "<span class='badge green-badge'>UNLOCKED</span>"
+                    if unlocked
+                    else f"<span class='badge muted-badge'>LOCKED · NEED {req - paid_count} MORE</span>"
+                )
+                st.markdown(
+                    f"""
+<div class="{card_cls}">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <span style="font-weight:700; font-size:0.92rem; color:#F8FAFC;">{lock_icon} {title}</span>
+        {badge}
     </div>
-    <div style="flex-shrink:0;">{badge}</div>
+    <div style="font-size:0.86rem; color:#CBD5E1; line-height:1.45;">{desc}</div>
 </div>
 """,
-                unsafe_allow_html=True,
+                    unsafe_allow_html=True,
+                )
+
+            if idx < len(tiers) - 1:
+                conn_cls = (
+                    "tier-connector tier-connector-unlocked"
+                    if unlocked
+                    else "tier-connector"
+                )
+                st.markdown(f"<div class='{conn_cls}'></div>", unsafe_allow_html=True)
+
+        unlocked_chips = (
+            "".join(
+                f"<span class='tier-chip-unlocked'>✓ {html.escape(t)}</span>"
+                for t in unlocked_tiers
             )
+            if unlocked_tiers
+            else f"<div style='font-size:0.82rem; color:{TEXT_MUTED}; margin-top:4px;'>No tiers unlocked yet — confirm at least 2 paid friends to unlock Tier 1.</div>"
+        )
+        st.markdown(
+            f"""
+<div class="tier-summary-box">
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; text-transform:uppercase; letter-spacing:0.08em;">
+        Unlocked Tiers ({len(unlocked_tiers)} / {len(tiers)})
+    </div>
+    <div>{unlocked_chips}</div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
 
 
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
