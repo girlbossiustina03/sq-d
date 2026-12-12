@@ -3,7 +3,7 @@ import random
 import streamlit as st
 
 st.set_page_config(
-    page_title="SQ△D | Beach, Please! & Nibiru",
+    page_title="SQ△D | Beach, Please!",
     page_icon="△",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -25,14 +25,6 @@ FESTIVAL_META = {
         "locked_price": 649,
         "vibe": "RAGE & COASTAL TRAP",
         "accent": NEON_GREEN,
-    },
-    "NIBIRU FESTIVAL": {
-        "location": "BLACK SEA COAST",
-        "dates": "AUGUST 2026",
-        "wave_price": 749,
-        "locked_price": 599,
-        "vibe": "ELECTRONIC & LATE NIGHT",
-        "accent": NEON_YELLOW,
     },
 }
 
@@ -735,38 +727,20 @@ def get_squad_stats(members: list[dict]) -> dict:
 
 
 def render_header(stats: dict) -> tuple[str, dict]:
-    """Render the top hero banner, festival selector, and live squad KPI strip."""
-    col_logo, col_festival = st.columns([2.6, 1.2], vertical_alignment="center")
-    with col_logo:
-        st.markdown(
-            """
+    """Render the Beach, Please! hero banner and live squad KPI strip."""
+    st.markdown(
+        """
 <div class="hero-shell">
     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
-        <span class="live-pill"><span class="live-dot"></span>Split &amp; Lock Engine</span>
     </div>
-    <div class="brand-sub">The Social Growth &amp; Retention Layer for Beach, Please! &amp; Nibiru</div>
+    <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div>
 </div>
 """,
-            unsafe_allow_html=True,
-        )
-    with col_festival:
-        st.markdown(
-            f"<div style='font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; "
-            "text-transform:uppercase; letter-spacing:0.10em; margin-bottom:4px;'>Select Festival Edition</div>",
-            unsafe_allow_html=True,
-        )
-        festival = st.selectbox(
-            "Festival Edition",
-            list(FESTIVAL_META.keys()),
-            label_visibility="collapsed",
-        )
-        meta = FESTIVAL_META[festival]
-        st.markdown(
-            f"<div style='font-family:JetBrains Mono,monospace; font-size:0.74rem; color:{NEON_YELLOW}; margin-top:4px;'>"
-            f"📍 {meta['location']} &nbsp;·&nbsp; 🗓 {meta['dates']}</div>",
-            unsafe_allow_html=True,
-        )
+        unsafe_allow_html=True,
+    )
+    festival = "BEACH, PLEASE! 2026"
+    meta = FESTIVAL_META[festival]
 
     safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
     tier_label = (
@@ -802,12 +776,15 @@ def render_header(stats: dict) -> tuple[str, dict]:
 
 def render_squad_meter_tab(stats: dict, meta: dict) -> None:
     """Render Tab 1: Squad roster management, Split-Lock meter, and perk tiers."""
-    st.markdown("### Squad Mission & Split-Lock Pricing")
-    st.caption(
-        "Invite friends via one link. Spots reserve instantly for 48 hours while the whole squad locks Early Bird pricing."
+    st.markdown("### Squad Mission & Split-Lock Pricing", help=None)
+    st.markdown(
+        "<div style='text-align:center; max-width:900px; margin:0 auto 18px;'>"
+        "Invite friends via one link. Spots reserve instantly for 48 hours while your Beach, Please! squad locks Early Bird pricing."
+        "</div>",
+        unsafe_allow_html=True,
     )
 
-    c1, c2 = st.columns([1.25, 1], gap="large")
+    c1, c2 = st.columns([1, 1], gap="large")
 
     with c1:
         st.text_input(
@@ -1462,7 +1439,6 @@ def main() -> None:
             "2. Vibe Card (Wrapped)",
             "3. Mystery Drops",
             "4. Memory Capsule",
-            "5. Organizer ROI (Admin)",
         ]
     )
 
@@ -1474,8 +1450,6 @@ def main() -> None:
         render_mystery_drops_tab(stats)
     with tabs[3]:
         render_memory_capsule_tab(stats)
-    with tabs[4]:
-        render_organizer_roi_tab()
 
 
 if __name__ == "__main__":
