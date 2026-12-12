@@ -23,7 +23,7 @@ pip install streamlit
 streamlit run app.py
 ```
 
-Open the **Local URL** printed in the terminal. The app binds to `127.0.0.1`; invite links use `localhost` and the same port as the running app. Links work only on the computer running Streamlit.
+Open the **Local URL** printed in the terminal (currently `http://localhost:8502`). The project config uses port 8502 because port 8501 is unavailable in this environment. The app binds to `127.0.0.1`; invite links use `localhost` and the same port as the running app.
 
 The demo also includes the owner login code `OWNER-0000` and ticket codes `TICKET-0000` through `TICKET-0005`.
 

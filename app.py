@@ -91,7 +91,7 @@ def sync_from_shared() -> None:
             st.session_state.members = [dict(member, artists=list(member["artists"])) for member in squad["members"]]
 
 
-def sync_to_shared(include_members: bool = False) -> None:
+def sync_to_shared() -> None:
     """Persist this session's editable squad fields for invitees and owners."""
     registry = get_shared_registry()
     squad_id = st.session_state.get("squad_id", "default")
@@ -99,8 +99,6 @@ def sync_to_shared(include_members: bool = False) -> None:
         squad = registry["squads"].get(squad_id)
         if squad:
             squad["name"] = st.session_state.get("squad_name", squad["name"])
-            if include_members:
-                squad["members"] = [dict(member, artists=list(member["artists"])) for member in st.session_state.get("members", squad["members"])]
 
 
 def make_invite_link(token: str) -> str:
@@ -310,7 +308,7 @@ RO_TEXT = {
     "Squad name is empty — type a name and press Enter": "Numele squad-ului este gol — scrie un nume și apasă Enter",
     "Squad renamed to": "Numele squad-ului a fost schimbat în", "Active:": "Activ:", "Press Enter to rename": "Apasă Enter pentru a redenumi",
     "Live Demo Controls": "Controale demo", "+ Friend Reserves Spot": "+ Rezervă un loc pentru un prieten",
-    "✔ Confirm All Payments": "✔ Confirmă toate plățile", "↺ Reset": "↺ Reset",
+    "↺ Reset": "↺ Reset",
     "Squad Roster": "Lista squad-ului", "members": "membri", "PAID": "PLĂTITE",
     "RESERVED": "REZERVAT", "Pay": "Plătește", "SQUAD METER:": "PROGRES SQUAD:",
     "↻ Refresh squad": "↻ Reîmprospătează squad-ul",
@@ -326,6 +324,7 @@ RO_TEXT = {
     "FREE FAST-LANE entry at festival gates": "Acces rapid GRATUIT la intrarea festivalului",
     "50 RON WRISTBAND CREDIT each + Secret Bar Access": "Credit de 50 RON pe brățară pentru fiecare + acces la barul secret",
     "CLAIMED": "REVENDICATĂ", "CLAIM": "REVENDICĂ", "NEED ": "MAI AI NEVOIE DE ", " MORE": " ÎN PLUS",
+    "REWARD CLAIMED": "RECOMPENSĂ REVENDICATĂ",
     "Reward claimed: ": "Recompensă revendicată: ", "Unlocked Tiers (": "Niveluri Deblocate (",
     "No tiers unlocked yet — confirm at least 2 paid friends to unlock Tier 1.": "Niciun nivel deblocat — confirmă cel puțin 2 prieteni plătitori pentru a debloca nivelul 1.",
     "Squad Vibe Card (Shareable Story)": "Cardul de vibe al squad-ului (story de distribuit)",
@@ -544,8 +543,18 @@ def on_squad_name_change() -> None:
 @st.dialog("🎉")
 def show_tier_reward_dialog(title: str, reward: str) -> None:
     """Show the claimed reward in a popup."""
-    st.subheader(f"🎉 {title}")
-    st.success(f"Reward claimed: {reward}")
+    st.markdown(
+        f"""
+<div class="reward-popup">
+    <div class="reward-popup-mark">△</div>
+    <div class="reward-popup-eyebrow">REWARD CLAIMED</div>
+    <h2>{html.escape(title)}</h2>
+    <p>{html.escape(reward)}</p>
+    <div class="reward-popup-status"><span>✓</span> CLAIMED</div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
 
 def on_tier_button_click(req: int, title: str, reward: str, unlocked: bool) -> None:
@@ -579,9 +588,11 @@ def inject_custom_css() -> None:
 /* App Shell & Atmosphere */
 .stApp {{
     background:
-        radial-gradient(circle at 12% 8%, rgba(240, 0, 212, 0.11), transparent 34%),
-        radial-gradient(circle at 88% 92%, rgba(250, 213, 47, 0.11), transparent 34%),
-        linear-gradient(180deg, #050608 0%, #090C10 100%);
+        radial-gradient(ellipse at 10% 12%, rgba(240, 0, 212, 0.24), transparent 36%),
+        radial-gradient(ellipse at 88% 18%, rgba(105, 78, 255, 0.17), transparent 31%),
+        radial-gradient(ellipse at 84% 88%, rgba(250, 213, 47, 0.22), transparent 36%),
+        radial-gradient(ellipse at 35% 58%, rgba(0, 198, 255, 0.07), transparent 42%),
+        linear-gradient(160deg, #090610 0%, #080A12 48%, #100B13 100%);
     background-attachment: fixed;
     color: #F8FAFC;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -614,10 +625,11 @@ h1, h2, h3, h4 {{
     margin: 0 auto 18px auto;
     padding: 8px 12px 8px 20px;
     border-radius: 999px;
-    background: rgba(12, 14, 12, 0.76);
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 32px -12px rgba(0, 0, 0, 0.70);
+    background: linear-gradient(120deg, rgba(240, 0, 212, 0.13), rgba(255, 255, 255, 0.075) 42%, rgba(250, 213, 47, 0.09)), rgba(11, 12, 22, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.035), 0 16px 42px -14px rgba(0, 0, 0, 0.72), 0 0 32px rgba(240, 0, 212, 0.08);
     transition: background-color 0.3s ease;
 }}
 
@@ -734,15 +746,18 @@ h1, h2, h3, h4 {{
     font-weight: 800 !important;
     letter-spacing: 0.05em !important;
     text-transform: uppercase !important;
-    background: {ACCENT_COLOR} !important;
-    color: #050608 !important;
-    border: none !important;
-    box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(240, 0, 212, 0.75) !important;
+    background: linear-gradient(145deg, rgba(255,255,255,0.28), rgba(255,255,255,0.035) 48%), rgba(240,0,212,0.68) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255,255,255,0.28) !important;
+    backdrop-filter: blur(14px) saturate(170%);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.40), 0 8px 22px -10px rgba(240,0,212,0.72) !important;
 }}
 
 .st-key-bp_topbar div.stButton > button:hover {{
-    background: {NEON_YELLOW} !important;
-    color: #050608 !important;
+    background: linear-gradient(145deg, rgba(255,255,255,0.34), rgba(255,255,255,0.04) 48%), rgba(240,0,212,0.84) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255,255,255,0.42) !important;
     transform: none !important;
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), 0 10px 24px -10px rgba(250, 213, 47, 0.65) !important;
 }}
@@ -812,15 +827,18 @@ h1, h2, h3, h4 {{
 }}
 
 .kpi-mini {{
-    background: rgba(15, 19, 26, 0.85);
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025)), rgba(12, 15, 24, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
     padding: 10px 14px;
+    backdrop-filter: blur(18px) saturate(170%);
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 10px 24px rgba(0,0,0,0.20);
 }}
 
 .kpi-mini:nth-child(3) {{
-    background: rgba(184, 154, 69, 0.14);
-    border-color: rgba(184, 154, 69, 0.52);
+    background: linear-gradient(135deg, rgba(250,213,47,0.19), rgba(255,255,255,0.04)), rgba(14,15,20,0.48);
+    border-color: rgba(250, 213, 47, 0.42);
 }}
 
 .kpi-mini:nth-child(3) .kpi-mini-label {{
@@ -900,23 +918,25 @@ h1, h2, h3, h4 {{
 
 /* Cards & Badges */
 .squad-card {{
-    background: linear-gradient(160deg, {SURFACE_2} 0%, {SURFACE_1} 100%);
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035) 44%, rgba(240, 0, 212, 0.075)), rgba(12, 15, 25, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 22px;
     padding: 20px 22px;
     margin-bottom: 14px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-    transition: border-color 0.2s ease, transform 0.2s ease;
+    backdrop-filter: blur(24px) saturate(175%);
+    -webkit-backdrop-filter: blur(24px) saturate(175%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 0 0 0 1px rgba(255, 255, 255, 0.025), 0 18px 42px rgba(0, 0, 0, 0.34);
+    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }}
 
 .squad-card-neon {{
-    border-color: rgba(240, 0, 212, 0.55);
-    box-shadow: 0 0 28px rgba(240, 0, 212, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
+    border-color: rgba(255, 113, 231, 0.52);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 42px rgba(240, 0, 212, 0.17), 0 18px 42px rgba(0, 0, 0, 0.38);
 }}
 
 .squad-card-gold {{
-    border-color: rgba(184, 154, 69, 0.62);
-    box-shadow: 0 0 28px rgba(184, 154, 69, 0.12), 0 8px 28px rgba(0, 0, 0, 0.45);
+    border-color: rgba(250, 213, 47, 0.48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 40px rgba(250, 213, 47, 0.14), 0 18px 42px rgba(0, 0, 0, 0.38);
 }}
 
 .badge {{
@@ -948,11 +968,14 @@ h1, h2, h3, h4 {{
 
 /* Member Row */
 .member-row {{
-    background: linear-gradient(90deg, rgba(19, 24, 32, 0.95), rgba(13, 17, 23, 0.95));
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 12px;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025) 60%), rgba(12, 15, 24, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
     padding: 13px 16px;
     margin-bottom: 10px;
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 24px rgba(0, 0, 0, 0.20);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1042,11 +1065,13 @@ h1, h2, h3, h4 {{
 }}
 
 .tier-detail-card {{
-    background: rgba(15, 19, 26, 0.92);
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.085), rgba(255,255,255,0.02)), rgba(13,16,25,0.58);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
     padding: 12px 15px;
     margin: 6px 0 4px 0;
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
 }}
 
 .tier-detail-card-unlocked {{
@@ -1056,11 +1081,13 @@ h1, h2, h3, h4 {{
 }}
 
 .tier-summary-box {{
-    background: rgba(12, 15, 20, 0.95);
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)), rgba(12,15,23,0.58);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 18px;
     padding: 12px 14px;
     margin-top: 12px;
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
 }}
 
 .tier-chip-unlocked {{
@@ -1103,9 +1130,12 @@ h1, h2, h3, h4 {{
 }}
 
 div[class*="st-key-tier_lock_"] button[kind="primary"] {{
-    background: {ACCENT_COLOR} !important;
-    border-color: {ACCENT_COLOR} !important;
-    color: #090A0C !important;
+    background: linear-gradient(145deg, rgba(255,255,255,0.28), rgba(255,255,255,0.035) 46%), linear-gradient(120deg, rgba(240,0,212,0.86), rgba(170,28,220,0.70)) !important;
+    border: 1px solid rgba(255,255,255,0.30) !important;
+    color: #FFFFFF !important;
+    backdrop-filter: blur(14px) saturate(175%);
+    -webkit-backdrop-filter: blur(14px) saturate(175%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 10px 24px rgba(240,0,212,0.25) !important;
 }}
 
 /* Wrapped Story Poster */
@@ -1135,11 +1165,14 @@ div[class*="st-key-tier_lock_"] button[kind="primary"] {{
 
 /* Organizer KPI Card */
 .roi-card {{
-    background: linear-gradient(160deg, {SURFACE_2}, {SURFACE_1});
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0.025)), rgba(12,15,24,0.58);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 20px;
     padding: 16px 18px;
     height: 100%;
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.17), 0 14px 32px rgba(0,0,0,0.24);
 }}
 
 .roi-value {{
@@ -1184,10 +1217,13 @@ div[class*="st-key-tier_lock_"] button[kind="primary"] {{
     overflow-x: auto !important;
     scrollbar-width: none !important;
     margin: 0 auto 16px auto !important;
-    background: rgba(12, 15, 20, 0.9) !important;
-    border: 1px solid {BORDER_SUBTLE} !important;
-    border-radius: 12px !important;
-    padding: 4px 6px !important;
+    background: linear-gradient(120deg, rgba(240,0,212,0.09), rgba(255,255,255,0.07), rgba(250,213,47,0.06)), rgba(11,14,23,0.58) !important;
+    border: 1px solid rgba(255,255,255,0.14) !important;
+    border-radius: 16px !important;
+    padding: 5px 7px !important;
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 12px 28px rgba(0,0,0,0.24);
 }}
 
 .stTabs [role="tablist"]::-webkit-scrollbar {{
@@ -1254,38 +1290,44 @@ div[class*="st-key-tier_lock_"] button[kind="primary"] {{
 /* Buttons */
 div.stButton > button,
 div[data-testid="stFormSubmitButton"] > button {{
-    background: linear-gradient(135deg, {ACCENT_COLOR} 0%, #F000D4 100%);
-    color: #050608;
+    background: linear-gradient(145deg, rgba(255,255,255,0.24), rgba(255,255,255,0.025) 46%), linear-gradient(120deg, rgba(240,0,212,0.82), rgba(170,28,220,0.65)) !important;
+    color: #FFFFFF !important;
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
     font-size: 0.90rem;
-    border: none;
-    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.22) !important;
+    border-radius: 14px !important;
     padding: 0.58rem 1.05rem;
     width: 100%;
     transition: all 0.18s ease;
-    box-shadow: 0 4px 14px rgba(240, 0, 212, 0.22);
+    backdrop-filter: blur(14px) saturate(170%);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(0,0,0,0.18), 0 8px 22px rgba(240,0,212,0.20), 0 10px 24px rgba(0,0,0,0.20);
 }}
 
 div.stButton > button:hover,
 div[data-testid="stFormSubmitButton"] > button:hover {{
-    background: linear-gradient(135deg, {NEON_YELLOW} 0%, #F5C418 100%);
-    color: #050608;
+    background: linear-gradient(145deg, rgba(255,255,255,0.30), rgba(255,255,255,0.045) 48%), linear-gradient(120deg, rgba(240,0,212,0.91), rgba(195,27,224,0.78)) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255,255,255,0.42) !important;
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(250, 213, 47, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 10px 28px rgba(240,0,212,0.30), 0 12px 26px rgba(0,0,0,0.20);
 }}
 
 div.stButton > button[kind="secondary"] {{
-    background: {SURFACE_2};
+    background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.025) 52%), rgba(14,18,29,0.48) !important;
     color: #E2E8F0;
-    border: 1px solid {BORDER_SUBTLE};
-    box-shadow: none;
+    border: 1px solid rgba(255,255,255,0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 8px 20px rgba(0,0,0,0.18);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
 }}
 
 div.stButton > button[kind="secondary"]:hover {{
-    border-color: {ACCENT_COLOR};
-    color: {ACCENT_COLOR};
-    background: rgba(240, 0, 212, 0.08);
+    border-color: rgba(255,116,231,0.48) !important;
+    color: #FFFFFF;
+    background: linear-gradient(145deg, rgba(255,255,255,0.16), rgba(255,255,255,0.03)), rgba(240,0,212,0.16) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 10px 24px rgba(240,0,212,0.14);
 }}
 div[class*="st-key-tier_lock_"] button:disabled {{
     color: #FFFFFF !important;
@@ -1305,10 +1347,13 @@ div[data-testid="stWidgetLabel"] p {{
 div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"],
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div {{
-    background-color: {SURFACE_1} !important;
-    border: 1.5px solid {BORDER_SUBTLE} !important;
-    border-radius: 12px !important;
+    background: linear-gradient(135deg, rgba(255,255,255,0.075), rgba(255,255,255,0.02)), rgba(10,13,22,0.56) !important;
+    border: 1px solid rgba(255,255,255,0.15) !important;
+    border-radius: 14px !important;
     color: #F8FAFC !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
 }}
 
@@ -1337,9 +1382,150 @@ div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:hover {
 
 div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:focus-within,
 div[data-baseweb="input"] > div:focus-within {{
-    border-color: {ACCENT_COLOR} !important;
-    background-color: #0F151D !important;
-    box-shadow: 0 0 0 2px rgba(240, 0, 212, 0.24), 0 0 20px rgba(240, 0, 212, 0.14) !important;
+    border-color: rgba(255, 116, 231, 0.72) !important;
+    background-color: rgba(18, 15, 29, 0.70) !important;
+    box-shadow: 0 0 0 2px rgba(240, 0, 212, 0.20), 0 0 24px rgba(240, 0, 212, 0.18), inset 0 1px 0 rgba(255,255,255,0.16) !important;
+}}
+
+div[data-baseweb="popover"] > div,
+[data-testid="stDialog"] [role="dialog"] {{
+    background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.035)), rgba(12,15,24,0.78) !important;
+    border: 1px solid rgba(255,255,255,0.16) !important;
+    border-radius: 22px !important;
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 60px rgba(0,0,0,0.48) !important;
+}}
+
+div[data-testid="stDialog"] {{
+    background: rgba(1, 2, 6, 0.46) !important;
+    backdrop-filter: blur(7px) brightness(0.76) saturate(0.88) !important;
+    -webkit-backdrop-filter: blur(7px) brightness(0.76) saturate(0.88) !important;
+}}
+
+div[data-testid="stDialog"] [role="dialog"] {{
+    position: relative !important;
+    width: min(88vw, 430px) !important;
+    background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.035) 48%), rgba(13,15,24,0.70) !important;
+    border: 1px solid rgba(255,255,255,0.20) !important;
+    border-radius: 26px !important;
+    padding: 6px !important;
+    backdrop-filter: blur(30px) saturate(185%);
+    -webkit-backdrop-filter: blur(30px) saturate(185%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 28px 80px rgba(0,0,0,0.56), 0 0 42px rgba(240,0,212,0.17) !important;
+}}
+
+div[data-testid="stDialog"] [role="dialog"] > div:first-child {{
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 32px !important;
+    padding: 0 42px !important;
+    margin: 0 !important;
+}}
+
+div[data-testid="stDialog"] [role="dialog"] > div:first-child p {{
+    margin: 0 !important;
+    font-size: 0.96rem !important;
+    line-height: 1 !important;
+}}
+
+div[data-testid="stDialog"] button[aria-label="Close"] {{
+    display: grid !important;
+    place-items: center !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    color: rgba(255,255,255,0.86) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+}}
+
+div[data-testid="stDialog"] button[aria-label="Close"]:hover {{
+    color: #FFFFFF !important;
+    background: rgba(255,255,255,0.10) !important;
+    box-shadow: none !important;
+}}
+
+div[data-testid="stDialog"] button[aria-label="Close"] svg {{
+    display: block !important;
+    width: 12px !important;
+    height: 12px !important;
+    margin: auto !important;
+}}
+
+.reward-popup {{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 276px;
+    padding: 30px 28px 25px;
+    border-radius: 18px;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 0%, rgba(240,0,212,0.10), transparent 60%);
+    border: 0;
+    box-shadow: none;
+}}
+
+.reward-popup-mark {{
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0 auto 9px;
+    color: {NEON_YELLOW};
+    background: transparent;
+    font: 500 2.8rem/1 'Inter', sans-serif;
+    text-shadow: 0 0 18px rgba(250,213,47,0.24);
+}}
+
+.reward-popup-eyebrow {{
+    color: {NEON_YELLOW};
+    font: 700 0.72rem 'JetBrains Mono', monospace;
+    letter-spacing: 0.15em;
+}}
+
+.reward-popup h2 {{
+    max-width: 100%;
+    margin: 8px 0 9px !important;
+    font-size: 1.35rem !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+}}
+
+.reward-popup p {{
+    max-width: 340px;
+    margin: 0 auto !important;
+    color: #D4D9E4;
+    font: 500 0.96rem/1.6 'Inter', sans-serif;
+    text-align: center;
+}}
+
+.reward-popup-status {{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 17px;
+    padding: 7px 13px;
+    border: 1px solid rgba(240,0,212,0.34);
+    border-radius: 999px;
+    background: rgba(240,0,212,0.10);
+    color: #FFF;
+    font: 700 0.73rem 'JetBrains Mono', monospace;
+    letter-spacing: 0.08em;
+}}
+
+.reward-popup-status span {{
+    color: {NEON_YELLOW};
+    font-size: 1rem;
 }}
 
 div[data-testid="stTextInput"] input[data-testid="stTextInputField"],
@@ -1587,7 +1773,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                 "text-transform:uppercase; letter-spacing:0.08em; margin:8px 0 6px 0;'>Owner Controls</div>",
                 unsafe_allow_html=True,
             )
-            b1, b2, b3 = st.columns([1.05, 1.05, 1.25])
+            b1, b2 = st.columns([1, 1])
             with b1:
                 reservation_price = meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
                 if st.button("Reserve", disabled=len(st.session_state.members) >= 6):
@@ -1599,12 +1785,6 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             with b2:
                 if st.button("↻ Refresh squad"):
                     # The next script run syncs shared state before any widgets render.
-                    st.rerun()
-            with b3:
-                if st.button("✔ Confirm All Payments"):
-                    for member in st.session_state.members:
-                        member["paid"] = True
-                    sync_to_shared(include_members=True)
                     st.rerun()
         st.markdown(
             f"<div style='margin:16px 0 10px 0; font-family:Space Grotesk,sans-serif; font-weight:700; font-size:1.05rem;'>"
