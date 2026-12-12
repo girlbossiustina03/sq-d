@@ -718,10 +718,10 @@ body,
 .stApp {{
     background:
         radial-gradient(ellipse at 10% 12%, rgba(240, 0, 212, 0.24), transparent 36%),
-        radial-gradient(ellipse at 88% 18%, rgba(105, 78, 255, 0.17), transparent 31%),
+        radial-gradient(ellipse at 88% 18%, rgba(57, 255, 20, 0.16), transparent 33%),
         radial-gradient(ellipse at 84% 88%, rgba(250, 213, 47, 0.22), transparent 36%),
-        radial-gradient(ellipse at 35% 58%, rgba(0, 198, 255, 0.07), transparent 42%),
-        linear-gradient(160deg, #090610 0%, #080A12 48%, #100B13 100%);
+        radial-gradient(ellipse at 35% 58%, rgba(57, 255, 20, 0.06), transparent 42%),
+        linear-gradient(160deg, #090610 0%, #070C0A 48%, #100B13 100%);
     background-attachment: fixed;
     color: #F8FAFC;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1820,6 +1820,7 @@ div[data-testid="stFormSubmitButton"] > button:active {{
 }}
 .st-key-bp_topbar div.stButton > button:hover {{
     transform: translateY(-2px) scale(1.05) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 12px 28px rgba(240,0,212,0.45), 0 0 0 4px rgba(240,0,212,0.16) !important;
 }}
 .st-key-bp_topbar div.stButton > button:active {{
     transform: translateY(1px) scale(0.95) !important;
@@ -1845,6 +1846,55 @@ div[data-testid="stFormSubmitButton"] > button:active {{
 }}
 @media (max-width: 900px) {{
     .st-key-bp_topbar .bp-portal-label {{ display: none; }}
+}}
+
+/* Stone look: grainy rock texture, matte slate cards, chiseled edges */
+.stApp::before {{
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.38;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1.1 -0.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='v'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0.9 -0.15'/></filter><rect width='100%' height='100%' filter='url(%23v)'/></svg>");
+    background-size: 260px 260px, 700px 700px;
+}}
+
+.squad-card,
+.tier-detail-card,
+.roi-card {{
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        linear-gradient(155deg, #2A2D33 0%, #1B1D22 55%, #141519 100%) !important;
+    border: 1px solid #3A3D44 !important;
+    border-top-color: #565A63 !important;
+    border-bottom-color: #0B0C0E !important;
+    border-radius: 12px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -2px 0 rgba(0,0,0,0.45), 0 3px 0 #0A0B0D, 0 16px 30px rgba(0,0,0,0.55) !important;
+}}
+.squad-card-neon {{ border-color: rgba(240,0,212,0.55) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -2px 0 rgba(0,0,0,0.45), 0 3px 0 #0A0B0D, 0 0 30px rgba(240,0,212,0.18), 0 16px 30px rgba(0,0,0,0.55) !important; }}
+.squad-card-gold {{ border-color: rgba(250,213,47,0.55) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,0.10), inset 0 -2px 0 rgba(0,0,0,0.45), 0 3px 0 #0A0B0D, 0 0 30px rgba(250,213,47,0.16), 0 16px 30px rgba(0,0,0,0.55) !important; }}
+.squad-card:hover,
+.tier-detail-card:hover {{
+    border-top-color: #7A7F8A !important;
+    transform: translateY(-2px);
+}}
+
+/* Chunky, carved buttons */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {{
+    border-radius: 10px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}}
+div.stButton > button[kind="secondary"] {{
+    background: linear-gradient(160deg, #34373E, #1F2126) !important;
+    border: 1px solid #4A4E57 !important;
+    border-bottom: 3px solid #0B0C0E !important;
 }}
 
 @media (prefers-reduced-motion: reduce) {{
