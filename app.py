@@ -662,6 +662,7 @@ def on_tier_button_click(req: int, title: str, reward: str, unlocked: bool) -> N
     if unlocked:
         st.session_state.claimed_tiers.add(req)
         st.session_state.pending_tier_reward = (req, title, reward)
+        st.rerun(scope="app")
     elif req in st.session_state.open_tiers:
         st.session_state.open_tiers.discard(req)
     else:
@@ -689,18 +690,29 @@ html,
 body,
 [data-testid="stAppViewContainer"],
 [data-testid="stMain"] {{
-    scroll-behavior: smooth;
+    /* The JS wheel smoother drives scrolling; native smooth would fight it. */
+    scroll-behavior: auto;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(240, 0, 212, 0.45) transparent;
 }}
 
-@media (prefers-reduced-motion: reduce) {{
-    html,
-    body,
-    [data-testid="stAppViewContainer"],
-    [data-testid="stMain"] {{
-        scroll-behavior: auto;
-    }}
+::-webkit-scrollbar {{ width: 10px; height: 10px; }}
+::-webkit-scrollbar-track {{ background: transparent; }}
+::-webkit-scrollbar-thumb {{
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
 }}
+::-webkit-scrollbar-thumb:hover {{
+    background: rgba(240, 0, 212, 0.55);
+    background-clip: content-box;
+    border: 2px solid transparent;
+}}
+
+::selection {{ background: rgba(240, 0, 212, 0.45); color: #fff; }}
 
 /* App Shell & Atmosphere */
 .stApp {{
@@ -1740,6 +1752,46 @@ section[data-testid="stFileUploaderDropzone"] {{
         width: 100%;
     }}
 }}
+/* Smoothness polish: shared easing, gentle hover/press feedback */
+:root {{ --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }}
+
+.squad-card,
+.tier-detail-card {{
+    transition: border-color 0.35s var(--ease-out), transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out), background-color 0.35s var(--ease-out);
+}}
+
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button,
+.stTabs [role="tab"] {{
+    transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), background 0.22s var(--ease-out), border-color 0.22s var(--ease-out), color 0.22s var(--ease-out) !important;
+    will-change: transform;
+}}
+
+div.stButton > button:active,
+div[data-testid="stFormSubmitButton"] > button:active {{
+    transform: translateY(1px) scale(0.985) !important;
+}}
+
+:focus-visible {{
+    outline: 2px solid rgba(240, 0, 212, 0.8) !important;
+    outline-offset: 2px;
+}}
+
+@keyframes sqadFadeUp {{
+    from {{ opacity: 0; transform: translateY(8px); }}
+    to {{ opacity: 1; transform: none; }}
+}}
+.stTabs [data-baseweb="tab-panel"],
+.stTabs [role="tabpanel"] {{
+    animation: sqadFadeUp 0.45s var(--ease-out) both;
+}}
+
+@media (prefers-reduced-motion: reduce) {{
+    *, *::before, *::after {{
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }}
+}}
 </style>
         """,
         unsafe_allow_html=True,
@@ -1753,6 +1805,9 @@ section[data-testid="stFileUploaderDropzone"] {{
 
   const states = new WeakMap();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const HALF_LIFE_MS = 70;   // lower = snappier, higher = floatier
+  const SPEED = 1.0;
+
   const findScroller = (node) => {
     for (let element = node instanceof Element ? node : null;
          element && element !== document.body;
@@ -1764,41 +1819,70 @@ section[data-testid="stFileUploaderDropzone"] {{
     return document.scrollingElement || document.documentElement;
   };
 
+  const stop = (scroller) => {
+    const state = states.get(scroller);
+    if (state && state.frame) cancelAnimationFrame(state.frame);
+    states.delete(scroller);
+  };
+
+  // Mouse wheels send large, discrete steps; trackpads send small, continuous
+  // ones that are already smooth natively, so leave those alone.
+  const isMouseWheel = (e) =>
+    e.deltaMode !== 0 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY));
+
   document.addEventListener('wheel', (event) => {
-    if (reducedMotion.matches || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (reducedMotion.matches || event.ctrlKey || event.defaultPrevented ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || !isMouseWheel(event)) return;
     const scroller = findScroller(event.target);
     const maxScroll = scroller.scrollHeight - scroller.clientHeight;
     if (maxScroll <= 0) return;
 
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? scroller.clientHeight : 1;
+    const delta = event.deltaY * unit * SPEED;
+
     let state = states.get(scroller);
     const current = scroller.scrollTop;
-    const targetNow = state ? state.target : current;
-    const nextTarget = Math.max(0, Math.min(maxScroll, targetNow + event.deltaY * 1.15));
-    if (nextTarget === targetNow || (current <= 0 && event.deltaY < 0) ||
-        (current >= maxScroll && event.deltaY > 0)) return;
+    const base = state ? state.target : current;
+    const target = Math.max(0, Math.min(maxScroll, base + delta));
+    if (target === base) return;   // at an edge: let the browser handle it
 
     event.preventDefault();
     if (!state) {
-      state = { target: current, frame: 0 };
+      state = { target, frame: 0, pos: current, last: 0 };
       states.set(scroller, state);
     }
-    state.target = nextTarget;
+    state.target = target;
     if (state.frame) return;
 
-    const animate = () => {
-      const position = scroller.scrollTop;
-      const distance = state.target - position;
-      if (Math.abs(distance) < 0.6) {
+    state.last = performance.now();
+    const animate = (now) => {
+      const dt = Math.min(64, now - state.last);
+      state.last = now;
+      // Frame-rate independent exponential easing.
+      const k = 1 - Math.pow(0.5, dt / HALF_LIFE_MS);
+      state.pos += (state.target - state.pos) * k;
+      if (Math.abs(state.target - state.pos) < 0.4) {
         scroller.scrollTop = state.target;
-        state.frame = 0;
-        states.delete(scroller);
+        stop(scroller);
         return;
       }
-      scroller.scrollTop = position + distance * 0.19;
-      state.frame = window.requestAnimationFrame(animate);
+      scroller.scrollTop = state.pos;
+      state.frame = requestAnimationFrame(animate);
     };
-    state.frame = window.requestAnimationFrame(animate);
+    state.frame = requestAnimationFrame(animate);
   }, { passive: false });
+
+  // Hand control back immediately for keyboard / scrollbar / touch input.
+  const cancelAll = (e) => {
+    const scroller = findScroller(e.target);
+    stop(scroller);
+    stop(document.scrollingElement || document.documentElement);
+  };
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key)) cancelAll(e);
+  }, true);
+  document.addEventListener('pointerdown', cancelAll, true);
+  document.addEventListener('touchstart', cancelAll, { passive: true, capture: true });
 })();
 </script>
         """,
@@ -2168,11 +2252,6 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 
             if claimed:
                 st.success(f"🎉 {title} claimed — {desc}")
-
-            pending_reward = st.session_state.pending_tier_reward
-            if pending_reward and pending_reward[0] == req:
-                _, reward_title, reward_desc = pending_reward
-                show_tier_reward_dialog(reward_title, reward_desc)
 
             if is_open:
                 card_cls = (
@@ -3146,6 +3225,10 @@ def main() -> None:
         return
 
     render_squad_dashboard()
+    pending_reward = st.session_state.pending_tier_reward
+    if pending_reward:
+        _, reward_title, reward_desc = pending_reward
+        show_tier_reward_dialog(reward_title, reward_desc)
 
 
 if __name__ == "__main__":
