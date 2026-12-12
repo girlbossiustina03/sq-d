@@ -42,18 +42,11 @@ FESTIVAL_META = {
 
 FRIEND_NAMES = ["Matei", "Daria", "Vlad", "Ioana", "Mihai", "Razvan", "Elena", "Stefan"]
 ARTISTS_POOL = [
-    "Killa Fonic",
-    "Erika Isac",
-    "INNA",
-    "Carla's Dreams",
-    "Sickotoy",
-    "Minelli",
-    "Irina Rimes",
-    "The Motans",
-    "Antonia",
-    "NOUA UNSPE",
-    "Holy Molly",
-    "Alina Eremia",
+    "Adi", "Alina Eremia", "Ami", "Andrei Banuta", "Antonia",
+    "Carla's Dreams", "Dayana", "DJ Projects", "Erika Isaac", "Eva Timush",
+    "Holy Molly", "Inna", "Irina Rimes", "Killa Fonic", "Minelli", "Ema",
+    "Nicole Cherry", "Noua Unspe", "Randi", "Rares", "Sickotoy", "Stefania",
+    "The Motans", "Vescan",
 ]
 DEMO_TICKET_CODE = "TICKET-0000"
 DEMO_TICKET_CODES = tuple(f"TICKET-{number:04d}" for number in range(6))
@@ -434,8 +427,8 @@ RO_TEXT = {
     "Enter your ticket": "Introdu biletul", "Demo ticket code:": "Cod demo pentru bilet:", "Ticket code": "Codul biletului",
     "Verify ticket": "Verifică biletul", "Ticket not recognized. For this demo, enter TICKET-0000.": "Biletul nu a fost recunoscut. Pentru acest demo, introdu TICKET-0000.",
     "Back": "Înapoi", "STEP 2 · VIBE PROFILE": "PASUL 2 · PROFILUL TĂU MUZICAL",
-    "Pick your favorite artists": "Alege artiștii preferați", "Choose up to 3 artists to build your squad compatibility score.": "Alege până la 3 artiști pentru a calcula compatibilitatea squad-ului.",
-    "Your name": "Numele tău", "Choose up to 3 artists": "Alege până la 3 artiști", "Join the squad": "Intră în squad",
+    "Pick your favorite artists": "Alege artiștii preferați", "Choose up to 5 artists to build your squad compatibility score.": "Alege până la 5 artiști pentru a calcula compatibilitatea squad-ului.",
+    "Your name": "Numele tău", "Choose up to 5 artists": "Alege până la 5 artiști", "Join the squad": "Intră în squad",
     "This squad is full. A squad can have up to 6 members.": "Acest squad este plin. Poate avea cel mult 6 membri.",
     "Add your name to join the squad.": "Introdu numele tău pentru a intra în squad.", "Choose at least one favorite artist.": "Alege cel puțin un artist preferat.",
     "Back to ticket": "Înapoi la bilet", "Your squad starts here": "Squad-ul tău începe aici",
@@ -2645,6 +2638,50 @@ def render_organizer_roi_tab() -> None:
     )
 
 
+def render_artist_tiles(key_prefix: str) -> list[str]:
+    """Show the artist choices as selectable square tiles."""
+    st.markdown(
+        """<style>
+        div[class*="st-key-artist_tile_"] {
+            aspect-ratio: 1 / 1;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+            border-color: rgba(255,255,255,.14);
+        }
+        div[class*="st-key-artist_tile_"] [data-testid="stCheckbox"] { width:100%; }
+        div[class*="st-key-artist_tile_"] [data-testid="stCheckbox"] label {
+            justify-content: center;
+            text-align: center;
+            font-weight: 800;
+            letter-spacing: .035em;
+        }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    columns = st.columns(4, gap="small")
+    selected_count = sum(
+        bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
+        for index in range(len(ARTISTS_POOL))
+    )
+    for index, artist in enumerate(ARTISTS_POOL):
+        with columns[index % len(columns)]:
+            with st.container(key=f"artist_tile_{key_prefix}_{index}", border=True):
+                checked = bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
+                st.checkbox(
+                    artist.upper(),
+                    key=f"{key_prefix}_artist_{index}",
+                    disabled=selected_count >= 5 and not checked,
+                )
+    return [
+        artist for index, artist in enumerate(ARTISTS_POOL)
+        if st.session_state.get(f"{key_prefix}_artist_{index}", False)
+    ]
+
+
 def render_entry_flow() -> None:
     """Render the login/entry flow shown on fresh page load or when opening Login."""
     with st.container(key="bp_topbar"):
@@ -2700,22 +2737,36 @@ def render_entry_flow() -> None:
             with st.form("create_squad_form"):
                 new_squad_name = st.text_input("Squad name", placeholder="My Squad", max_chars=28)
                 owner_name = st.text_input("Your name", placeholder="You")
-                owner_artists = st.multiselect(
-                    "Choose up to 3 favorite artists (optional)",
-                    ARTISTS_POOL,
-                    max_selections=3,
-                )
-                create_submitted = st.form_submit_button("Create Squad", type="primary")
+                create_submitted = st.form_submit_button("Continue to artists", type="primary")
             if create_submitted:
                 if not new_squad_name.strip():
                     st.error("Add a name for your squad.")
                 elif not owner_name.strip():
                     st.error("Add your name to the squad.")
                 else:
-                    create_squad(new_squad_name, owner_name, owner_artists)
+                    st.session_state.pending_squad_name = new_squad_name.strip()
+                    st.session_state.pending_owner_name = owner_name.strip()
+                    st.session_state.entry_view = "create_artists"
                     st.rerun()
             if st.button("Back", type="secondary"):
                 st.session_state.entry_view = "welcome"
+                st.rerun()
+        elif st.session_state.entry_view == "create_artists":
+            st.markdown("### Choose your artists")
+            st.caption("Pick up to 5 favorites. You can also skip this step.")
+            owner_artists = render_artist_tiles("create")
+            if len(owner_artists) > 5:
+                st.warning("Choose no more than 5 artists.")
+            if st.button("Create Squad", type="primary", use_container_width=True):
+                if len(owner_artists) <= 5:
+                    create_squad(
+                        st.session_state.pending_squad_name,
+                        st.session_state.pending_owner_name,
+                        owner_artists,
+                    )
+                    st.rerun()
+            if st.button("Back to details", type="secondary"):
+                st.session_state.entry_view = "create"
                 st.rerun()
         elif st.session_state.entry_view == "login":
             st.markdown("### Owner Login")
@@ -2757,19 +2808,41 @@ def render_entry_flow() -> None:
                 with st.form("invite_join_form"):
                     invite_name = st.text_input("Your name", placeholder="e.g. Alex")
                     invite_ticket = "" if is_reserved_invite else st.text_input("Ticket code", placeholder="TICKET-0000")
-                    invite_artists = st.multiselect("Choose up to 3 artists", ARTISTS_POOL, max_selections=3)
-                    accept_invite = st.form_submit_button("Join the squad", type="primary")
-                if accept_invite:
+                    continue_invite = st.form_submit_button("Continue to artists", type="primary")
+                if continue_invite:
                     if not invite_name.strip():
                         st.error("Add your name to join the squad.")
-                    elif not invite_artists:
-                        st.error("Choose at least one favorite artist.")
                     else:
-                        joined, error, _ = join_from_invite(token, invite_name, invite_artists, invite_ticket)
-                        if joined:
-                            st.rerun()
-                        else:
-                            st.error(error)
+                        st.session_state.pending_invite_name = invite_name.strip()
+                        st.session_state.pending_invite_ticket = invite_ticket.strip().upper()
+                        st.session_state.entry_view = "invite_artists"
+                        st.rerun()
+        elif st.session_state.entry_view == "invite_artists":
+            token = st.session_state.join_invite_token
+            st.markdown("### Pick your favorite artists")
+            st.caption("Choose up to 5 artists for your squad profile.")
+            invite_artists = render_artist_tiles("invite")
+            if len(invite_artists) > 5:
+                st.warning("Choose no more than 5 artists.")
+            if st.button("Join the squad", type="primary", use_container_width=True):
+                if not invite_artists:
+                    st.error("Choose at least one favorite artist.")
+                elif len(invite_artists) > 5:
+                    st.error("Choose no more than 5 artists.")
+                else:
+                    joined, error, _ = join_from_invite(
+                        token,
+                        st.session_state.pending_invite_name,
+                        invite_artists,
+                        st.session_state.pending_invite_ticket,
+                    )
+                    if joined:
+                        st.rerun()
+                    else:
+                        st.error(error)
+            if st.button("Back to details", type="secondary"):
+                st.session_state.entry_view = "invite"
+                st.rerun()
         elif st.session_state.entry_view == "ticket":
             st.markdown(
                 """<div class="squad-card">
@@ -2783,11 +2856,15 @@ def render_entry_flow() -> None:
             )
             with st.form("ticket_form"):
                 ticket = st.text_input("Ticket code", placeholder="TICKET-0000 through TICKET-0005")
+                member_name = st.text_input("Your name", placeholder="e.g. Alex")
                 submitted = st.form_submit_button("Verify ticket", type="primary")
             if submitted:
-                if ticket.strip().upper() in DEMO_TICKET_CODES:
+                if not member_name.strip():
+                    st.error("Add your name before continuing.")
+                elif ticket.strip().upper() in DEMO_TICKET_CODES:
                     st.session_state.ticket_verified = True
                     st.session_state.pending_ticket_code = ticket.strip().upper()
+                    st.session_state.pending_member_name = member_name.strip()
                     st.session_state.entry_view = "artists"
                     st.rerun()
                 else:
@@ -2801,26 +2878,27 @@ def render_entry_flow() -> None:
                     <span class="badge green-badge">STEP 2 · VIBE PROFILE</span>
                     <h2 style="margin:10px 0 4px 0;">Pick your favorite artists</h2>
                     <p style="color:#94A3B8; font-size:0.90rem; margin-bottom:0;">
-                        Choose up to 3 artists to build your squad compatibility score.
+                        Choose up to 5 artists to build your squad compatibility score.
                     </p>
                 </div>""",
                 unsafe_allow_html=True,
             )
-            with st.form("artist_form"):
-                member_name = st.text_input("Your name", placeholder="e.g. Alex")
-                favorites = st.multiselect(
-                    "Choose up to 3 artists", ARTISTS_POOL, max_selections=3
-                )
-                joined = st.form_submit_button("Join the squad", type="primary")
-            if joined:
+            favorites = render_artist_tiles("join")
+            if len(favorites) > 5:
+                st.warning("Choose no more than 5 artists.")
+            if st.button("Join the squad", type="primary", use_container_width=True):
                 if len(st.session_state.members) >= 6:
                     st.error("This squad is full. A squad can have up to 6 members.")
-                elif not member_name.strip():
-                    st.error("Add your name to join the squad.")
                 elif not favorites:
                     st.error("Choose at least one favorite artist.")
+                elif len(favorites) > 5:
+                    st.error("Choose no more than 5 artists.")
                 else:
-                    joined, error = join_with_ticket(st.session_state.pending_ticket_code, member_name, favorites)
+                    joined, error = join_with_ticket(
+                        st.session_state.pending_ticket_code,
+                        st.session_state.pending_member_name,
+                        favorites,
+                    )
                     if joined:
                         st.session_state.squad_id = "default"
                         st.session_state.ticket_verified = False
@@ -2829,7 +2907,7 @@ def render_entry_flow() -> None:
                         st.rerun()
                     else:
                         st.error(error)
-            if st.button("Back to ticket", type="secondary"):
+            if st.button("Back to details", type="secondary"):
                 st.session_state.entry_view = "ticket"
                 st.rerun()
 
@@ -2857,7 +2935,7 @@ def main() -> None:
     install_localization_wrappers()
     init_state()
     invite_token = st.query_params.get("invite")
-    if invite_token and st.session_state.entry_view != "squad":
+    if invite_token and st.session_state.entry_view not in {"squad", "invite_artists"}:
         st.session_state.join_invite_token = str(invite_token)
         st.session_state.entry_view = "invite"
     inject_custom_css()
