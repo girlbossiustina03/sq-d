@@ -1965,6 +1965,51 @@ div.stButton > button[kind="secondary"] {{
     border: 0 !important;
 }}
 
+/* Share join link + Generate Unique Invite Link: yellow hover/active/focus (reserved-badge yellow) */
+div[class*="st-key-share_toggle_"] div.stButton > button[kind]:hover,
+div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:hover {{
+    border-color: {NEON_YELLOW} !important;
+    background: linear-gradient(145deg, rgba(250,213,47,0.20), rgba(250,213,47,0.06)) !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 26px rgba(250,213,47,0.32), 0 0 0 3px rgba(250,213,47,0.16) !important;
+}}
+div[class*="st-key-share_toggle_"] div.stButton > button[kind]:active,
+div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:active {{
+    border-color: {NEON_YELLOW} !important;
+    background: linear-gradient(145deg, rgba(250,213,47,0.32), rgba(250,213,47,0.12)) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.25), 0 4px 14px rgba(250,213,47,0.40) !important;
+}}
+div[class*="st-key-share_toggle_"] div.stButton > button[kind]:focus-visible,
+div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:focus-visible,
+div[class*="st-key-share_toggle_"] div.stButton > button[kind]:focus,
+div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:focus {{
+    border-color: {NEON_YELLOW} !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(250,213,47,0.30), 0 8px 22px rgba(250,213,47,0.28) !important;
+}}
+
+/* Top summary cards: flat, no glossy sheen / highlight band */
+.kpi-strip .kpi-mini {{
+    background: rgba(14, 17, 26, 0.78) !important;
+    background-image: none !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    transition: none !important;
+    overflow: hidden;
+}}
+.kpi-strip .kpi-mini:nth-child(3) {{
+    background: rgba(24, 22, 16, 0.78) !important;
+    background-image: none !important;
+}}
+.kpi-strip .kpi-mini::before,
+.kpi-strip .kpi-mini::after {{
+    content: none !important;
+    display: none !important;
+    background: none !important;
+}}
+
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         animation-duration: 0.01ms !important;
@@ -2290,9 +2335,12 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                     unsafe_allow_html=True,
                 )
                 if member_share_link:
-                    with st.popover("Share join link"):
+                    share_state_key = f"share_open_{member.get('id')}"
+                    if st.button("Share join link", key=f"share_toggle_{member.get('id')}", type="secondary"):
+                        st.session_state[share_state_key] = not st.session_state.get(share_state_key, False)
+                        st.rerun()
+                    if st.session_state.get(share_state_key, False):
                         st.caption("Copy this link and send it to your guest.")
-                        st.code(member_share_link, language="text")
                         render_share_panel(
                             member_share_link,
                             st.session_state.squad_name.strip() or "my squad",
@@ -2625,14 +2673,14 @@ def render_share_panel(share_url: str, squad_name: str, headliner: str) -> None:
     )
     page = f"""
 <style>
-  body {{ margin:0; font-family:Inter,Arial,sans-serif; }}
-  .row {{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }}
-  button, a.soc {{ cursor:pointer; text-decoration:none; font-weight:700; font-size:11.5px; border-radius:999px;
+  html, body {{ margin:0; font-family:Inter,Arial,sans-serif; overflow:hidden; background:transparent; }}
+  .row {{ display:flex; flex-wrap:nowrap; justify-content:center; align-items:center; gap:8px; margin-top:4px; }}
+  button, a.soc {{ cursor:pointer; text-decoration:none; font-weight:700; font-size:0.8rem; border-radius:999px; white-space:nowrap;
     padding:6px 12px; border:1px solid rgba(255,255,255,.22); color:#fff; background:rgba(255,255,255,.07);
     transition:transform .25s cubic-bezier(.22,1,.36,1), background .25s, border-color .25s, color .25s; }}
   button:hover, a.soc:hover {{ transform:translateY(-2px) scale(1.04); border-color:var(--c,#fff); color:var(--c,#fff); }}
   button:active, a.soc:active {{ transform:scale(.95); background:#39FF14; color:#04130A; border-color:#39FF14; }}
-  #msg {{ color:#39FF14; font-size:12px; height:16px; margin-top:8px; }}
+  #msg {{ color:#39FF14; font-size:12px; height:16px; margin-top:8px; text-align:center; }}
   .url {{ margin-top:10px; padding:8px 10px; border:1px dashed rgba(240,0,212,.45); border-radius:10px; color:#F000D4;
     font-family:monospace; font-size:12px; word-break:break-all; background:rgba(0,0,0,.35); }}
 </style>
@@ -2658,7 +2706,7 @@ document.getElementById('ig').onclick = async () => {{
 }};
 </script>
 """
-    st.iframe(page, height=64)
+    st.iframe(page, height=56)
 
 
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
@@ -2750,14 +2798,13 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
             unsafe_allow_html=True,
         )
 
-        if st.button("📲 Generate Unique Invite Link"):
+        if st.button("📲 Generate Unique Invite Link", key="vibe_generate_invite_btn"):
             token = create_general_invite(st.session_state.squad_id)
             st.session_state.vibe_invite_token = token
 
         if st.session_state.vibe_invite_token:
             st.session_state.invite_link = make_invite_link(st.session_state.vibe_invite_token)
             st.caption("Share this link with friends so they can join your squad with a valid ticket code.")
-            st.code(st.session_state.invite_link, language="text")
             render_share_panel(
                 st.session_state.invite_link,
                 st.session_state.squad_name.strip() or "my squad",
@@ -3156,6 +3203,10 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
             transition: transform .28s cubic-bezier(.22,1,.36,1), border-color .25s ease, box-shadow .28s ease, filter .25s ease;
             animation: artist-tile-in .5s cubic-bezier(.22,1,.36,1) backwards;
             cursor: pointer;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         @keyframes artist-tile-in {
             from { opacity: 0; transform: translateY(18px) scale(.94); }
@@ -3274,7 +3325,6 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
             z-index: 5 !important;
             border: 2px solid {NEON_YELLOW} !important;
             box-shadow: 0 0 0 2px rgba(250,213,47,.34), 0 0 24px rgba(250,213,47,.32) !important;
-            animation: artist-pop .35s cubic-bezier(.34,1.56,.64,1) !important;
         }}
         div.st-key-artist_tile_{key_prefix}_{index}::after {{
             content: "✓";
