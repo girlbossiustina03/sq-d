@@ -1,241 +1,1039 @@
-import streamlit as st
+import html
 import random
+import streamlit as st
 
-st.set_page_config(page_title="SQ△D | Beach, Please! & Nibiru", page_icon="△", layout="wide")
+st.set_page_config(
+    page_title="SQ△D | Beach, Please! & Nibiru",
+    page_icon="△",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 NEON_GREEN = "#47FA2F"
 NEON_YELLOW = "#FAD52F"
-PURE_BLACK = "#000000"
-DARK_CARD = "#111111"
+PURE_BLACK = "#050608"
+SURFACE_1 = "#0C0F14"
+SURFACE_2 = "#131820"
+BORDER_SUBTLE = "#232A36"
+TEXT_MUTED = "#94A3B8"
 
-st.markdown(f"""
-    <style>
-    .stApp {{
-        background-color: {PURE_BLACK};
-        color: #FFFFFF;
-    }}
-    h1, h2, h3 {{
-        color: {NEON_GREEN} !important;
-        font-family: 'Courier New', monospace;
-        letter-spacing: 1px;
-    }}
-    .squad-card {{
-        background-color: {DARK_CARD};
-        border: 2px solid {NEON_GREEN};
-        border-radius: 12px;
-        padding: 20px;
-        margin-bottom: 15px;
-    }}
-    .yellow-badge {{
-        background-color: {NEON_YELLOW};
-        color: {PURE_BLACK};
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-weight: bold;
-        font-size: 0.85em;
-    }}
-    .green-badge {{
-        background-color: {NEON_GREEN};
-        color: {PURE_BLACK};
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-weight: bold;
-        font-size: 0.85em;
-    }}
-    div.stButton > button {{
-        background-color: {NEON_GREEN};
-        color: {PURE_BLACK};
-        font-weight: bold;
-        border: none;
-        border-radius: 8px;
-        padding: 0.5rem 1rem;
-    }}
-    div.stButton > button:hover {{
-        background-color: {NEON_YELLOW};
-        color: {PURE_BLACK};
-    }}
-    </style>
-""", unsafe_allow_html=True)
+FESTIVAL_META = {
+    "BEACH, PLEASE! 2026": {
+        "location": "COSTINEȘTI, RO",
+        "dates": "JULY 2026",
+        "wave_price": 799,
+        "locked_price": 649,
+        "vibe": "RAGE & COASTAL TRAP",
+        "accent": NEON_GREEN,
+    },
+    "NIBIRU FESTIVAL": {
+        "location": "BLACK SEA COAST",
+        "dates": "AUGUST 2026",
+        "wave_price": 749,
+        "locked_price": 599,
+        "vibe": "ELECTRONIC & LATE NIGHT",
+        "accent": NEON_YELLOW,
+    },
+}
 
-if "squad_name" not in st.session_state:
-    st.session_state.squad_name = "COSTINESTI BOYZ"
-if "members" not in st.session_state:
-    st.session_state.members = [
-        {"name": "Alex (You)", "paid": True, "artists": ["Travis Scott", "Yeat", "Ian"]},
-        {"name": "Andrei", "paid": True, "artists": ["Travis Scott", "Playboi Carti", "Oscar"]},
-    ]
-if "capsule_unlocked" not in st.session_state:
-    st.session_state.capsule_unlocked = False
+FRIEND_NAMES = ["Matei", "Daria", "Vlad", "Ioana", "Mihai", "Razvan", "Elena", "Stefan"]
+ARTISTS_POOL = [
+    "Killa Fonic",
+    "Erika Isac",
+    "INNA",
+    "Carla's Dreams",
+    "Sickotoy",
+    "Minelli",
+    "Irina Rimes",
+    "The Motans",
+    "Antonia",
+    "NOUA UNSPE",
+    "Holy Molly",
+    "Alina Eremia",
+]
 
-col_logo, col_festival = st.columns([3, 1])
-with col_logo:
-    st.markdown(f"<h1 style='font-size: 3em; margin-bottom: 0;'>SQ<span style='color:{NEON_YELLOW};'>△</span>D</h1>", unsafe_allow_html=True)
-    st.caption("THE SOCIAL ENGINE FOR BEACH, PLEASE! & NIBIRU")
-with col_festival:
-    festival = st.selectbox("Select Festival", ["BEACH, PLEASE! 2026", "NIBIRU FESTIVAL"])
+DEFAULT_MEMBERS = [
+    {"name": "Alex (You)", "paid": True, "artists": ["Killa Fonic", "INNA", "Sickotoy"]},
+    {"name": "Andrei", "paid": True, "artists": ["Killa Fonic", "Erika Isac", "Carla's Dreams"]},
+]
 
-st.divider()
 
-tabs = st.tabs([
-    "1. △ Squad Meter & Split-Lock",
-    "2. ◈ Vibe Card (Wrapped)",
-    "3. ❖ Mystery Drops",
-    "4. ◉ Memory Capsule",
-    "5. ⚡ Organizer ROI (Admin)"
-])
+def init_state() -> None:
+    """Initialize session state defaults for the SQ△D demo."""
+    if "squad_name" not in st.session_state:
+        st.session_state.squad_name = "COSTINESTI BOYZ"
+    if "members" not in st.session_state:
+        st.session_state.members = [dict(m, artists=list(m["artists"])) for m in DEFAULT_MEMBERS]
+    if "capsule_unlocked" not in st.session_state:
+        st.session_state.capsule_unlocked = False
+    if "invite_link" not in st.session_state:
+        st.session_state.invite_link = ""
+    if "revealed_drop" not in st.session_state:
+        st.session_state.revealed_drop = None
 
-with tabs[0]:
-    st.subheader("Squad Mission & Split-Lock Pricing")
-    
-    c1, c2 = st.columns([1.2, 1])
+
+def inject_custom_css() -> None:
+    """Inject global dark festival theme, typography, and component styles."""
+    st.markdown(
+        f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
+
+:root {{
+    --neon-green: {NEON_GREEN};
+    --neon-yellow: {NEON_YELLOW};
+    --bg-void: {PURE_BLACK};
+    --surface-1: {SURFACE_1};
+    --surface-2: {SURFACE_2};
+    --border-subtle: {BORDER_SUBTLE};
+    --text-muted: {TEXT_MUTED};
+}}
+
+/* App Shell & Atmosphere */
+.stApp {{
+    background:
+        radial-gradient(circle at 12% 8%, rgba(71, 250, 47, 0.11), transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(250, 213, 47, 0.08), transparent 32%),
+        linear-gradient(180deg, #050608 0%, #090C10 100%);
+    color: #F8FAFC;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}}
+
+#MainMenu, footer, header[data-testid="stHeader"] {{
+    visibility: hidden;
+    height: 0;
+}}
+
+.block-container {{
+    padding-top: 1.4rem !important;
+    padding-bottom: 3rem !important;
+    max-width: 1280px !important;
+}}
+
+h1, h2, h3, h4 {{
+    font-family: 'Space Grotesk', sans-serif !important;
+    letter-spacing: -0.02em;
+    color: #F8FAFC !important;
+}}
+
+/* Hero Banner */
+.hero-shell {{
+    background: linear-gradient(135deg, rgba(16, 22, 30, 0.92), rgba(10, 13, 18, 0.96));
+    border: 1px solid rgba(71, 250, 47, 0.28);
+    border-radius: 18px;
+    padding: 20px 26px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    margin-bottom: 14px;
+}}
+
+.brand-wordmark {{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #FFFFFF;
+    margin: 0;
+}}
+
+.brand-delta {{
+    color: {NEON_YELLOW};
+    text-shadow: 0 0 18px rgba(250, 213, 47, 0.55);
+}}
+
+.brand-sub {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    letter-spacing: 0.14em;
+    color: {TEXT_MUTED};
+    text-transform: uppercase;
+    margin-top: 8px;
+}}
+
+.live-pill {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(71, 250, 47, 0.12);
+    border: 1px solid rgba(71, 250, 47, 0.45);
+    color: {NEON_GREEN};
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}}
+
+.live-dot {{
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: {NEON_GREEN};
+    box-shadow: 0 0 8px {NEON_GREEN};
+    display: inline-block;
+}}
+
+/* Top Context Strip */
+.kpi-strip {{
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 10px 0 18px 0;
+}}
+
+.kpi-mini {{
+    background: rgba(15, 19, 26, 0.85);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 12px;
+    padding: 12px 16px;
+}}
+
+.kpi-mini-label {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.70rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: {TEXT_MUTED};
+    margin-bottom: 4px;
+}}
+
+.kpi-mini-val {{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #F8FAFC;
+}}
+
+/* Cards & Badges */
+.squad-card {{
+    background: linear-gradient(160deg, {SURFACE_2} 0%, {SURFACE_1} 100%);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}}
+
+.squad-card-neon {{
+    border-color: rgba(71, 250, 47, 0.55);
+    box-shadow: 0 0 28px rgba(71, 250, 47, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
+}}
+
+.squad-card-gold {{
+    border-color: rgba(250, 213, 47, 0.55);
+    box-shadow: 0 0 28px rgba(250, 213, 47, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
+}}
+
+.badge {{
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}}
+
+.green-badge {{
+    background-color: {NEON_GREEN};
+    color: #050608;
+}}
+
+.yellow-badge {{
+    background-color: {NEON_YELLOW};
+    color: #050608;
+}}
+
+.muted-badge {{
+    background-color: #1E2530;
+    color: {TEXT_MUTED};
+    border: 1px solid #303949;
+}}
+
+/* Member Row */
+.member-row {{
+    background: linear-gradient(90deg, rgba(19, 24, 32, 0.95), rgba(13, 17, 23, 0.95));
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}}
+
+.member-avatar {{
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}}
+
+.artist-chip {{
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #CBD5E1;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.74rem;
+    margin-right: 5px;
+    margin-top: 4px;
+}}
+
+/* Custom 6-Slot Squad Meter */
+.meter-slots {{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin: 14px 0 8px 0;
+}}
+
+.meter-slot {{
+    height: 12px;
+    border-radius: 999px;
+    background: #1B222C;
+    border: 1px solid #2A3444;
+}}
+
+.meter-slot-paid {{
+    background: linear-gradient(90deg, {NEON_GREEN}, #7BFF68);
+    border-color: {NEON_GREEN};
+    box-shadow: 0 0 12px rgba(71, 250, 47, 0.45);
+}}
+
+.meter-slot-reserved {{
+    background: rgba(250, 213, 47, 0.35);
+    border-color: {NEON_YELLOW};
+}}
+
+/* Perk Tier Row */
+.perk-row {{
+    background: rgba(15, 19, 26, 0.9);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 12px;
+    padding: 12px 15px;
+    margin-bottom: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}}
+
+.perk-row-unlocked {{
+    border-color: rgba(71, 250, 47, 0.45);
+    background: linear-gradient(90deg, rgba(71, 250, 47, 0.08), rgba(15, 19, 26, 0.95));
+}}
+
+/* Wrapped Story Poster */
+.wrapped-poster {{
+    background:
+        radial-gradient(circle at 80% 15%, rgba(250, 213, 47, 0.16), transparent 40%),
+        radial-gradient(circle at 15% 85%, rgba(71, 250, 47, 0.22), transparent 48%),
+        linear-gradient(155deg, #070A0E 0%, #0E1B12 52%, #070A0E 100%);
+    border: 2px solid {NEON_GREEN};
+    border-radius: 24px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 0 42px rgba(71, 250, 47, 0.20), 0 16px 40px rgba(0, 0, 0, 0.65);
+    position: relative;
+    overflow: hidden;
+}}
+
+.wrapped-score {{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 4.1rem;
+    font-weight: 800;
+    line-height: 1;
+    color: {NEON_YELLOW};
+    text-shadow: 0 0 24px rgba(250, 213, 47, 0.35);
+    margin: 14px 0 4px 0;
+}}
+
+/* Organizer KPI Card */
+.roi-card {{
+    background: linear-gradient(160deg, {SURFACE_2}, {SURFACE_1});
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 14px;
+    padding: 16px 18px;
+    height: 100%;
+}}
+
+.roi-value {{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: {NEON_GREEN};
+    line-height: 1.15;
+    margin: 6px 0;
+}}
+
+/* Streamlit Tabs Override */
+.stTabs [data-baseweb="tab-list"] {{
+    gap: 8px;
+    background: rgba(12, 15, 20, 0.9);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 14px;
+    padding: 6px;
+    margin-bottom: 14px;
+}}
+
+.stTabs [data-baseweb="tab"] {{
+    height: 42px;
+    border-radius: 10px;
+    padding: 0 16px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.90rem;
+    color: {TEXT_MUTED};
+    background: transparent;
+    border: none;
+}}
+
+.stTabs [aria-selected="true"] {{
+    background: rgba(71, 250, 47, 0.14) !important;
+    color: {NEON_GREEN} !important;
+    border: 1px solid rgba(71, 250, 47, 0.45) !important;
+}}
+
+.stTabs [data-baseweb="tab-highlight"] {{
+    display: none;
+}}
+
+/* Buttons */
+div.stButton > button {{
+    background: linear-gradient(135deg, {NEON_GREEN} 0%, #34D81F 100%);
+    color: #050608;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 0.90rem;
+    border: none;
+    border-radius: 10px;
+    padding: 0.58rem 1.05rem;
+    width: 100%;
+    transition: all 0.18s ease;
+    box-shadow: 0 4px 14px rgba(71, 250, 47, 0.22);
+}}
+
+div.stButton > button:hover {{
+    background: linear-gradient(135deg, {NEON_YELLOW} 0%, #F5C418 100%);
+    color: #050608;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(250, 213, 47, 0.30);
+}}
+
+div.stButton > button[kind="secondary"] {{
+    background: {SURFACE_2};
+    color: #E2E8F0;
+    border: 1px solid {BORDER_SUBTLE};
+    box-shadow: none;
+}}
+
+div.stButton > button[kind="secondary"]:hover {{
+    border-color: {NEON_GREEN};
+    color: {NEON_GREEN};
+    background: rgba(71, 250, 47, 0.08);
+}}
+
+/* Inputs & Selectbox */
+div[data-baseweb="input"] > div,
+div[data-baseweb="select"] > div {{
+    background-color: {SURFACE_1} !important;
+    border-color: {BORDER_SUBTLE} !important;
+    border-radius: 10px !important;
+    color: #F8FAFC !important;
+}}
+
+div[data-baseweb="input"] input {{
+    color: #F8FAFC !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 600 !important;
+}}
+
+/* File uploader */
+section[data-testid="stFileUploaderDropzone"] {{
+    background-color: {SURFACE_1};
+    border: 1px dashed rgba(71, 250, 47, 0.45);
+    border-radius: 14px;
+}}
+
+@media (max-width: 900px) {{
+    .kpi-strip {{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }}
+}}
+</style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def get_squad_stats(members: list[dict]) -> dict:
+    """Compute aggregate squad counts, shared headliner, and compatibility."""
+    paid_count = sum(1 for m in members if m["paid"])
+    reserved_count = len(members) - paid_count
+    all_artists = [artist for m in members for artist in m["artists"]]
+
+    artist_counts: dict[str, int] = {}
+    for artist in all_artists:
+        artist_counts[artist] = artist_counts.get(artist, 0) + 1
+
+    top_artist = (
+        max(artist_counts, key=lambda a: artist_counts[a])
+        if artist_counts
+        else "Killa Fonic"
+    )
+    compat_score = min(65 + len(members) * 6, 99)
+
+    perks_unlocked = sum([paid_count >= 2, paid_count >= 4, paid_count >= 6])
+    return {
+        "paid_count": paid_count,
+        "reserved_count": reserved_count,
+        "total_count": len(members),
+        "artist_counts": artist_counts,
+        "top_artist": top_artist,
+        "compat_score": compat_score,
+        "perks_unlocked": perks_unlocked,
+    }
+
+
+def render_header(stats: dict) -> tuple[str, dict]:
+    """Render the top hero banner, festival selector, and live squad KPI strip."""
+    col_logo, col_festival = st.columns([2.6, 1.2], vertical_alignment="center")
+    with col_logo:
+        st.markdown(
+            """
+<div class="hero-shell">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
+        <span class="live-pill"><span class="live-dot"></span>Split &amp; Lock Engine</span>
+    </div>
+    <div class="brand-sub">The Social Growth &amp; Retention Layer for Beach, Please! &amp; Nibiru</div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+    with col_festival:
+        st.markdown(
+            f"<div style='font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; "
+            "text-transform:uppercase; letter-spacing:0.10em; margin-bottom:4px;'>Select Festival Edition</div>",
+            unsafe_allow_html=True,
+        )
+        festival = st.selectbox(
+            "Festival Edition",
+            list(FESTIVAL_META.keys()),
+            label_visibility="collapsed",
+        )
+        meta = FESTIVAL_META[festival]
+        st.markdown(
+            f"<div style='font-family:JetBrains Mono,monospace; font-size:0.74rem; color:{NEON_YELLOW}; margin-top:4px;'>"
+            f"📍 {meta['location']} &nbsp;·&nbsp; 🗓 {meta['dates']}</div>",
+            unsafe_allow_html=True,
+        )
+
+    safe_squad = html.escape(st.session_state.squad_name.upper() or "UNNAMED SQUAD")
+    tier_label = (
+        f"{meta['locked_price']} RON LOCKED"
+        if stats["paid_count"] >= 2
+        else f"{meta['wave_price']} RON STANDARD"
+    )
+    st.markdown(
+        f"""
+<div class="kpi-strip">
+    <div class="kpi-mini">
+        <div class="kpi-mini-label">Active Squad</div>
+        <div class="kpi-mini-val" style="color:{NEON_GREEN};">{safe_squad}</div>
+    </div>
+    <div class="kpi-mini">
+        <div class="kpi-mini-label">Confirmed Roster</div>
+        <div class="kpi-mini-val">{stats['paid_count']} / 6 Paid <span style="color:{TEXT_MUTED}; font-size:0.85rem; font-weight:500;">({stats['reserved_count']} pending)</span></div>
+    </div>
+    <div class="kpi-mini">
+        <div class="kpi-mini-label">Active Ticket Rate</div>
+        <div class="kpi-mini-val" style="color:{NEON_YELLOW};">{tier_label}</div>
+    </div>
+    <div class="kpi-mini">
+        <div class="kpi-mini-label">Perks &amp; Drops</div>
+        <div class="kpi-mini-val">{stats['perks_unlocked']} / 3 Tiers Unlocked</div>
+    </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+    return festival, meta
+
+
+def render_squad_meter_tab(stats: dict, meta: dict) -> None:
+    """Render Tab 1: Squad roster management, Split-Lock meter, and perk tiers."""
+    st.markdown("### Squad Mission & Split-Lock Pricing")
+    st.caption(
+        "Invite friends via one link. Spots reserve instantly for 48 hours while the whole squad locks Early Bird pricing."
+    )
+
+    c1, c2 = st.columns([1.25, 1], gap="large")
+
     with c1:
-        st.session_state.squad_name = st.text_input("Squad Name", st.session_state.squad_name)
-        
-        st.markdown("**Live Demo Simulation (Add friends via your invite link):**")
-        b1, b2 = st.columns(2)
-        with b1:
-            if st.button("+ Friend Reserves Spot (Unpaid)"):
-                names = ["Matei", "Daria", "Vlad", "Ioana", "Mihai", "Razvan"]
-                artists_pool = ["Travis Scott", "Don Toliver", "Ken Carson", "Destroy Lonely", "AlbertNBN", "Rava"]
-                new_name = random.choice(names) + f" #{len(st.session_state.members)+1}"
-                st.session_state.members.append({
-                    "name": new_name,
-                    "paid": False,
-                    "artists": random.sample(artists_pool, 3)
-                })
-        with b2:
-            if st.button("✔ Confirm All Payments (Lock Price)"):
-                for m in st.session_state.members:
-                    m["paid"] = True
+        st.session_state.squad_name = st.text_input(
+            "Squad Name", st.session_state.squad_name, max_chars=28
+        )
 
-        st.markdown("### Squad Members:")
-        for idx, m in enumerate(st.session_state.members):
-            status = f"<span class='green-badge'>PAID (649 RON)</span>" if m["paid"] else f"<span class='yellow-badge'>RESERVED - EXPIRES IN 47:59:12</span>"
-            st.markdown(f"""
-                <div style='background:#181818; padding:10px; border-radius:8px; margin-bottom:6px; border-left: 4px solid {NEON_GREEN if m["paid"] else NEON_YELLOW};'>
-                    <b>{m['name']}</b> &nbsp; {status}<br>
-                    <small style='color:#aaa;'>Top Artists: {', '.join(m['artists'])}</small>
-                </div>
-            """, unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='font-family:JetBrains Mono,monospace; font-size:0.75rem; color:{TEXT_MUTED}; "
+            "text-transform:uppercase; letter-spacing:0.08em; margin:8px 0 6px 0;'>Live Demo Controls</div>",
+            unsafe_allow_html=True,
+        )
+        b1, b2, b3 = st.columns([1.25, 1.25, 0.7])
+        with b1:
+            if st.button("+ Friend Reserves Spot"):
+                new_name = (
+                    f"{random.choice(FRIEND_NAMES)} #{len(st.session_state.members) + 1}"
+                )
+                st.session_state.members.append(
+                    {
+                        "name": new_name,
+                        "paid": False,
+                        "artists": random.sample(ARTISTS_POOL, 3),
+                    }
+                )
+                st.rerun()
+        with b2:
+            if st.button("✔ Confirm All Payments"):
+                for member in st.session_state.members:
+                    member["paid"] = True
+                st.rerun()
+        with b3:
+            if st.button("↺ Reset", type="secondary"):
+                st.session_state.members = [
+                    dict(m, artists=list(m["artists"])) for m in DEFAULT_MEMBERS
+                ]
+                st.rerun()
+
+        st.markdown(
+            f"<div style='margin:16px 0 10px 0; font-family:Space Grotesk,sans-serif; font-weight:700; font-size:1.05rem;'>"
+            f"Squad Roster <span style='color:{TEXT_MUTED}; font-weight:500;'>({stats['total_count']} members)</span></div>",
+            unsafe_allow_html=True,
+        )
+
+        for idx, member in enumerate(st.session_state.members):
+            is_paid = member["paid"]
+            accent = NEON_GREEN if is_paid else NEON_YELLOW
+            initials = "".join(part[0] for part in member["name"].split()[:2]).upper()
+            status_html = (
+                f"<span class='badge green-badge'>PAID · {meta['locked_price']} RON</span>"
+                if is_paid
+                else "<span class='badge yellow-badge'>RESERVED · 47:59:12 LEFT</span>"
+            )
+            chips_html = "".join(
+                f"<span class='artist-chip'>{html.escape(artist)}</span>"
+                for artist in member["artists"]
+            )
+            safe_name = html.escape(member["name"])
+
+            row_col, action_col = st.columns([4.6, 1.1])
+            with row_col:
+                st.markdown(
+                    f"""
+<div class="member-row" style="border-left: 4px solid {accent};">
+    <div style="display:flex; align-items:center; gap:13px; min-width:0;">
+        <div class="member-avatar" style="background:rgba(255,255,255,0.06); color:{accent}; border:1px solid {accent};">
+            {html.escape(initials)}
+        </div>
+        <div style="min-width:0;">
+            <div style="font-weight:700; font-size:0.98rem; color:#F8FAFC;">{safe_name}</div>
+            <div>{chips_html}</div>
+        </div>
+    </div>
+    <div style="flex-shrink:0;">{status_html}</div>
+</div>
+""",
+                    unsafe_allow_html=True,
+                )
+            with action_col:
+                if not is_paid:
+                    if st.button("Pay", key=f"pay_{idx}", type="secondary"):
+                        st.session_state.members[idx]["paid"] = True
+                        st.rerun()
+                elif idx >= 2:
+                    if st.button("Remove", key=f"rm_{idx}", type="secondary"):
+                        st.session_state.members.pop(idx)
+                        st.rerun()
 
     with c2:
-        paid_count = sum(1 for m in st.session_state.members if m["paid"])
-        
-        st.markdown(f"""
-            <div class='squad-card'>
-                <span class='yellow-badge'>⏳ SPLIT & LOCK ACTIVE: 47h 58m LEFT</span>
-                <h2 style='margin-top:10px;'>SQUAD METER: {paid_count} / 6 PAID</h2>
-                <p style='color:#ccc;'>Ticket price locked at <b>649 RON</b> (instead of 799 RON Wave 3).</p>
-            </div>
-        """, unsafe_allow_html=True)
-        
-        progress = min(paid_count / 6.0, 1.0)
-        st.progress(progress)
+        paid_count = stats["paid_count"]
+        reserved_count = stats["reserved_count"]
+        savings_per_ticket = meta["wave_price"] - meta["locked_price"]
 
-        st.markdown("#### Unlocked Perks:")
-        st.markdown(f"{'✅' if paid_count >= 2 else '🔒'} **2 Friends:** Early Bird price locked for the entire squad")
-        st.markdown(f"{'✅' if paid_count >= 4 else '🔒'} **4 Friends:** **FREE FAST-LANE** at festival entry")
-        st.markdown(f"{'✅' if paid_count >= 6 else '🔒'} **6 Friends:** **50 RON WRISTBAND CREDIT** each + Secret Bar Access")
+        slots_html = []
+        for slot in range(6):
+            if slot < paid_count:
+                cls = "meter-slot meter-slot-paid"
+            elif slot < paid_count + reserved_count:
+                cls = "meter-slot meter-slot-reserved"
+            else:
+                cls = "meter-slot"
+            slots_html.append(f"<div class='{cls}'></div>")
 
-with tabs[1]:
-    st.subheader("Squad Vibe Card (Shareable Story)")
-    
-    all_artists = [a for m in st.session_state.members for a in m["artists"]]
-    top_artist = max(set(all_artists), key=all_artists.count) if all_artists else "Travis Scott"
-    compat_score = min(65 + len(st.session_state.members) * 6, 99)
+        remaining_for_max = max(0, 6 - paid_count)
+        sub_msg = (
+            "Maximum squad tier reached! Every perk is active."
+            if remaining_for_max == 0
+            else f"Add <b>{remaining_for_max} more confirmed friend{'s' if remaining_for_max > 1 else ''}</b> to unlock all squad rewards."
+        )
 
-    col_preview, col_info = st.columns([1, 1.2])
+        st.markdown(
+            f"""
+<div class="squad-card squad-card-neon">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span class="badge yellow-badge">⏳ SPLIT &amp; LOCK ACTIVE: 47H 58M</span>
+        <span style="font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN}; font-weight:700;">SAVE {savings_per_ticket} RON / TICKET</span>
+    </div>
+    <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{NEON_GREEN};">{paid_count} / 6</span> PAID</h2>
+    <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
+        Ticket price locked at <b>{meta['locked_price']} RON</b> instead of <s>{meta['wave_price']} RON</s> Wave 3.
+    </p>
+    <div class="meter-slots">{''.join(slots_html)}</div>
+    <div style="font-size:0.82rem; color:{TEXT_MUTED}; margin-top:6px;">{sub_msg}</div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown("#### Squad Milestone Perks")
+        tiers = [
+            (2, "Tier 1 · 2 Friends", "Early Bird price locked for the entire squad"),
+            (4, "Tier 2 · 4 Friends", "FREE FAST-LANE entry at festival gates"),
+            (6, "Tier 3 · 6 Friends", "50 RON WRISTBAND CREDIT each + Secret Bar Access"),
+        ]
+        for req, title, desc in tiers:
+            unlocked = paid_count >= req
+            row_cls = "perk-row perk-row-unlocked" if unlocked else "perk-row"
+            badge = (
+                "<span class='badge green-badge'>UNLOCKED</span>"
+                if unlocked
+                else f"<span class='badge muted-badge'>NEED {req - paid_count} MORE</span>"
+            )
+            icon = "✅" if unlocked else "🔒"
+            st.markdown(
+                f"""
+<div class="{row_cls}">
+    <div>
+        <div style="font-weight:700; font-size:0.92rem; color:#F8FAFC;">{icon} {title}</div>
+        <div style="font-size:0.84rem; color:{TEXT_MUTED}; margin-top:2px;">{desc}</div>
+    </div>
+    <div style="flex-shrink:0;">{badge}</div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+
+
+def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
+    """Render Tab 2: Shareable SQ△D Wrapped card and artist overlap analytics."""
+    st.markdown("### Squad Vibe Card (Shareable Story)")
+    st.caption(
+        "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists."
+    )
+
+    safe_squad = html.escape(st.session_state.squad_name.upper() or "UNNAMED SQUAD")
+    slug = st.session_state.squad_name.lower().strip().replace(" ", "-") or "squad"
+    top_artist = stats["top_artist"]
+    compat_score = stats["compat_score"]
+
+    col_preview, col_info = st.columns([1, 1.25], gap="large")
     with col_preview:
-        st.markdown(f"""
-            <div style='background: linear-gradient(145deg, #000000 40%, #1a2e16 100%);
-                        border: 3px solid {NEON_GREEN}; border-radius: 20px; padding: 30px; text-align: center;
-                        box-shadow: 0 0 25px rgba(71, 250, 47, 0.25);'>
-                <p style='color:{NEON_YELLOW}; font-weight:bold; letter-spacing:2px; margin:0;'>{festival}</p>
-                <h1 style='font-size:2.5em; margin: 10px 0;'>SQ△D WRAPPED</h1>
-                <div style='background:{NEON_GREEN}; color:#000; font-weight:900; padding:8px; border-radius:8px; font-size:1.3em;'>
-                    {st.session_state.squad_name.upper()}
-                </div>
-                <h2 style='color:{NEON_YELLOW} !important; font-size:3em; margin:15px 0;'>{compat_score}%</h2>
-                <p style='color:#fff; font-size:1.1em;'><b>MOSHPIT COMPATIBILITY</b></p>
-                <hr style='border-color:#333;'>
-                <p style='color:#aaa; margin:0;'>YOUR SHARED HEADLINER:</p>
-                <h3 style='margin:5px 0;'>🔥 {top_artist.upper()} 🔥</h3>
-                <p style='color:{NEON_GREEN}; font-size:0.85em; margin-top:20px;'>Join squad: sqad.app/{st.session_state.squad_name.lower().replace(' ', '')}</p>
-            </div>
-        """, unsafe_allow_html=True)
-    
+        st.markdown(
+            f"""
+<div class="wrapped-poster">
+    <div style="display:flex; justify-content:space-between; font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; letter-spacing:0.12em;">
+        <span>{html.escape(festival)}</span>
+        <span>PASS #2026</span>
+    </div>
+    <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">SQ<span style="color:{NEON_YELLOW};">△</span>D WRAPPED</h1>
+    <div style="background:{NEON_GREEN}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
+        {safe_squad}
+    </div>
+    <div class="wrapped-score">{compat_score}%</div>
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.78rem; letter-spacing:0.14em; color:#E2E8F0; font-weight:700;">
+        MOSHPIT COMPATIBILITY
+    </div>
+    <div style="margin:14px auto; display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:4px 12px; font-size:0.75rem; color:{NEON_YELLOW}; font-family:JetBrains Mono,monospace;">
+        DNA: {meta['vibe']}
+    </div>
+    <hr style="border:none; border-top:1px solid rgba(255,255,255,0.12); margin:16px 0;">
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SHARED HEADLINER</div>
+    <h3 style="margin:6px 0 16px 0; font-size:1.45rem; color:{NEON_GREEN} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
+    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(71,250,47,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN};">
+        sqad.app/{html.escape(slug.replace('-', ''))}
+    </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
     with col_info:
-        st.markdown("### Why It Goes Viral:")
-        st.write("Every squad member receives an auto-generated card matching the festival's visual identity.")
-        st.info("📲 **1-Click Share to Instagram Story** → The sticker link routes directly to your squad's Split & Lock page.")
-        if st.button("Generate Unique Invite Link"):
-            st.code(f"https://sqad.live/join/{st.session_state.squad_name.lower().replace(' ', '-')}-vip26")
+        sorted_artists = sorted(
+            stats["artist_counts"].items(), key=lambda item: item[1], reverse=True
+        )[:5]
+        max_votes = max((count for _, count in sorted_artists), default=1)
 
-with tabs[2]:
-    st.subheader("In-Festival Mystery Drops & Secret Quests")
-    paid_count = sum(1 for m in st.session_state.members if m["paid"])
-    
-    st.write(f"Squad Status: **{paid_count} confirmed members**. Larger squads unlock hidden locations and flash perks inside the festival grounds.")
-    
-    d1, d2, d3 = st.columns(3)
-    with d1:
-        st.markdown(f"""
-            <div class='squad-card'>
-                <span class='green-badge'>UNLOCKED (2+ MEMBERS)</span>
-                <h3>⚡ SECRET HYDRATION POINT</h3>
-                <p>Next to Secondary Stage. Free water + powerbank swap for the whole squad between 22:00 - 00:00.</p>
-            </div>
-        """, unsafe_allow_html=True)
-    with d2:
-        badge = "<span class='green-badge'>UNLOCKED</span>" if paid_count >= 4 else "<span class='yellow-badge'>REQUIRES 4 MEMBERS</span>"
-        st.markdown(f"""
-            <div class='squad-card' style='border-color:{NEON_GREEN if paid_count>=4 else "#444"};'>
-                {badge}
-                <h3>🍹 POP-UP BAR 1+1</h3>
-                <p>Secret QR code pushed at 23:30. You have 15 minutes to reach East Bar for 1+1 on any drink.</p>
-            </div>
-        """, unsafe_allow_html=True)
-    with d3:
-        badge = "<span class='green-badge'>UNLOCKED</span>" if paid_count >= 6 else "<span class='yellow-badge'>REQUIRES 6 MEMBERS</span>"
-        st.markdown(f"""
-            <div class='squad-card' style='border-color:{NEON_GREEN if paid_count>=6 else "#444"};'>
-                {badge}
-                <h3>🎤 SECRET SET ACCESS</h3>
-                <p>Backstage / elevated deck access for a surprise artist announced 20 minutes before the set.</p>
-            </div>
-        """, unsafe_allow_html=True)
+        bars_html = ""
+        for artist, count in sorted_artists:
+            pct = int((count / max_votes) * 100)
+            bars_html += f"""
+<div style="margin-bottom:10px;">
+    <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:4px;">
+        <span style="font-weight:600; color:#F8FAFC;">{html.escape(artist)}</span>
+        <span style="font-family:JetBrains Mono,monospace; color:{NEON_GREEN}; font-size:0.78rem;">{count} member{'s' if count > 1 else ''}</span>
+    </div>
+    <div style="height:8px; background:#1B222C; border-radius:999px; overflow:hidden;">
+        <div style="width:{pct}%; height:100%; background:linear-gradient(90deg, {NEON_GREEN}, {NEON_YELLOW}); border-radius:999px;"></div>
+    </div>
+</div>
+"""
 
-with tabs[3]:
-    st.subheader("Squad Memory Capsule (Next-Year Retention)")
-    st.write("All photos and videos taken by the squad during the festival stay locked in a shared capsule until Monday morning.")
-    
-    c_cap1, c_cap2 = st.columns([1, 1])
+        st.markdown(
+            f"""
+<div class="squad-card">
+    <span class="badge green-badge">LINEUP OVERLAP</span>
+    <h3 style="margin:10px 0 12px 0;">Squad Taste Breakdown</h3>
+    {bars_html}
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            f"""
+<div class="squad-card">
+    <span class="badge yellow-badge">VIRAL LOOP</span>
+    <h3 style="margin:10px 0 6px 0;">Why It Converts Friends</h3>
+    <p style="color:#CBD5E1; font-size:0.92rem; line-height:1.55; margin-bottom:0;">
+        Every member gets a custom story card matching the festival's visual identity.
+        <b>1-Click Share to Instagram Story</b> attaches a direct sticker link into your squad's Split &amp; Lock checkout.
+    </p>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+        if st.button("📲 Generate Unique Invite Link"):
+            st.session_state.invite_link = f"https://sqad.live/join/{slug}-vip26"
+
+        if st.session_state.invite_link:
+            st.code(st.session_state.invite_link, language="text")
+
+
+def render_mystery_drops_tab(stats: dict) -> None:
+    """Render Tab 3: In-festival geo-quests and squad-size mystery drops."""
+    paid_count = stats["paid_count"]
+    st.markdown("### In-Festival Mystery Drops & Secret Quests")
+    st.markdown(
+        f"Squad Status: <span class='badge green-badge'>{paid_count} CONFIRMED MEMBERS</span> &nbsp; "
+        "<span style='color:#94A3B8; font-size:0.92rem;'>Larger squads unlock hidden zones and flash drops across festival grounds.</span>",
+        unsafe_allow_html=True,
+    )
+    st.write("")
+
+    drops = [
+        {
+            "id": "hydration",
+            "req": 2,
+            "tag": "HYDRATION · 22:00–00:00",
+            "title": "⚡ SECRET HYDRATION POINT",
+            "desc": "Next to Secondary Stage. Free chilled water + instant powerbank swap for the whole squad.",
+            "code": "SQAD-HYDRO-26",
+        },
+        {
+            "id": "bar",
+            "req": 4,
+            "tag": "FLASH DROP · 23:30 (15 MIN)",
+            "title": "🍹 POP-UP BAR 1+1",
+            "desc": "Secret QR code pushed via push notification. 15 minutes to reach East Bar for 1+1 on any drink.",
+            "code": "SQAD-BAR11-EAST",
+        },
+        {
+            "id": "secret_set",
+            "req": 6,
+            "tag": "VIP ACCESS · SURPRISE SET",
+            "title": "🎤 SECRET SET ACCESS",
+            "desc": "Backstage / elevated deck access for a surprise headliner announced 20 minutes before doors.",
+            "code": "SQAD-STAGE-VIP6",
+        },
+    ]
+
+    cols = st.columns(3, gap="medium")
+    for col, drop in zip(cols, drops):
+        unlocked = paid_count >= drop["req"]
+        card_cls = "squad-card squad-card-neon" if unlocked else "squad-card"
+        badge = (
+            f"<span class='badge green-badge'>UNLOCKED ({drop['req']}+ MEMBERS)</span>"
+            if unlocked
+            else f"<span class='badge yellow-badge'>REQUIRES {drop['req']} MEMBERS</span>"
+        )
+        opacity = "1" if unlocked else "0.72"
+
+        with col:
+            st.markdown(
+                f"""
+<div class="{card_cls}" style="opacity:{opacity}; min-height:225px; display:flex; flex-direction:column; justify-content:space-between;">
+    <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+            {badge}
+        </div>
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.08em;">
+            {drop['tag']}
+        </div>
+        <h3 style="margin:6px 0 8px 0; font-size:1.18rem;">{drop['title']}</h3>
+        <p style="color:#CBD5E1; font-size:0.90rem; line-height:1.5;">{drop['desc']}</p>
+    </div>
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.76rem; color:{NEON_GREEN if unlocked else TEXT_MUTED}; border-top:1px solid {BORDER_SUBTLE}; padding-top:10px;">
+        {'● PASS READY TO CLAIM' if unlocked else f'○ {drop["req"] - paid_count} MORE MEMBER(S) NEEDED'}
+    </div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+            if unlocked:
+                if st.button("Reveal QR Pass", key=f"drop_{drop['id']}", type="secondary"):
+                    st.session_state.revealed_drop = drop["code"]
+
+    if st.session_state.revealed_drop:
+        st.markdown(
+            f"""
+<div class="squad-card squad-card-gold" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+        <span class="badge yellow-badge">ACTIVE QUEST PASS</span>
+        <div style="font-weight:700; font-size:1.05rem; margin-top:6px;">Show this code to festival staff at the drop point:</div>
+    </div>
+    <div style="font-family:JetBrains Mono,monospace; font-size:1.35rem; font-weight:800; color:{NEON_YELLOW}; background:#050608; padding:10px 18px; border-radius:10px; border:1px solid {NEON_YELLOW};">
+        {st.session_state.revealed_drop}
+    </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+
+def render_memory_capsule_tab(stats: dict) -> None:
+    """Render Tab 4: Post-festival Memory Capsule & 2027 Early Re-Lock."""
+    st.markdown("### Squad Memory Capsule (Next-Year Retention)")
+    st.caption(
+        "Photos and clips captured by your squad stay sealed in a shared vault until Monday morning — driving instant 2027 re-locks."
+    )
+
+    c_cap1, c_cap2 = st.columns([1, 1.15], gap="large")
     with c_cap1:
-        uploaded = st.file_uploader("Upload festival memories to your squad capsule", accept_multiple_files=True)
-        if st.button("🔓 Simulate Monday Morning: Unlock Capsule & Aftermovie"):
-            st.session_state.capsule_unlocked = True
-            
-    with c_cap2:
-        if st.session_state.capsule_unlocked:
-            st.markdown(f"""
-                <div class='squad-card' style='border-color:{NEON_YELLOW};'>
-                    <span class='yellow-badge'>CAPSULE UNLOCKED</span>
-                    <h2>🎬 {st.session_state.squad_name} - AFTERMOVIE READY!</h2>
-                    <ul>
-                        <li><b>Hours spent at Mainstage:</b> 14.5 hrs</li>
-                        <li><b>Drinks ordered together:</b> 28</li>
-                        <li><b>Top live artist watched:</b> Travis Scott</li>
-                    </ul>
-                    <p style='color:{NEON_GREEN}; font-weight:bold;'>🔥 2027 RE-LOCK: Re-register your squad in the next 48h to lock the lowest ticket tier of the year (499 RON)!</p>
-                </div>
-            """, unsafe_allow_html=True)
-        else:
-            st.info("🔒 The capsule is sealed until the festival ends. (Click the button on the left for demo).")
+        uploaded = st.file_uploader(
+            "Drop festival memories into your squad capsule",
+            accept_multiple_files=True,
+            type=["png", "jpg", "jpeg", "webp", "mp4", "mov"],
+        )
+        b_unlock, b_seal = st.columns([2, 1])
+        with b_unlock:
+            if st.button("🔓 Simulate Monday Morning: Unlock Capsule"):
+                st.session_state.capsule_unlocked = True
+                st.rerun()
+        with b_seal:
+            if st.button("🔒 Re-Seal", type="secondary"):
+                st.session_state.capsule_unlocked = False
+                st.rerun()
 
-with tabs[4]:
-    st.subheader("Financial Impact & Virality (Organizer Dashboard)")
-    
-    s1, s2, s3 = st.columns(3)
+        upload_count = len(uploaded) if uploaded else 0
+        st.markdown(
+            f"""
+<div class="squad-card" style="margin-top:12px;">
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.74rem; color:{TEXT_MUTED};">VAULT TELEMETRY</div>
+    <div style="display:flex; justify-content:space-between; margin-top:8px;">
+        <span>Uploaded clips/photos</span>
+        <b style="color:{NEON_GREEN};">{upload_count} file(s)</b>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:6px;">
+        <span>Contributors</span>
+        <b>{stats['total_count']} squad members</b>
+    </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
+    with c_cap2:
+        safe_squad = html.escape(st.session_state.squad_name.upper() or "YOUR SQUAD")
+        top_artist = html.escape(stats["top_artist"])
+
+        if st.session_state.capsule_unlocked:
+            st.markdown(
+                f"""
+<div class="squad-card squad-card-gold">
+    <span class="badge yellow-badge">CAPSULE UNLOCKED · MONDAY 10:00</span>
+    <h2 style="margin:12px 0 14px 0;">🎬 {safe_squad} — AFTERMOVIE READY</h2>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:16px;">
+        <div style="background:#0B0E13; border:1px solid {BORDER_SUBTLE}; border-radius:10px; padding:12px;">
+            <div style="font-family:JetBrains Mono,monospace; font-size:0.68rem; color:{TEXT_MUTED};">MAINSTAGE</div>
+            <div style="font-size:1.3rem; font-weight:800; color:#F8FAFC;">14.5 hrs</div>
+        </div>
+        <div style="background:#0B0E13; border:1px solid {BORDER_SUBTLE}; border-radius:10px; padding:12px;">
+            <div style="font-family:JetBrains Mono,monospace; font-size:0.68rem; color:{TEXT_MUTED};">GROUP ORDERS</div>
+            <div style="font-size:1.3rem; font-weight:800; color:#F8FAFC;">28 drinks</div>
+        </div>
+        <div style="background:#0B0E13; border:1px solid {BORDER_SUBTLE}; border-radius:10px; padding:12px;">
+            <div style="font-family:JetBrains Mono,monospace; font-size:0.68rem; color:{TEXT_MUTED};">TOP SET</div>
+            <div style="font-size:1.05rem; font-weight:800; color:{NEON_GREEN}; margin-top:3px;">{top_artist}</div>
+        </div>
+    </div>
+    <div style="background:rgba(71, 250, 47, 0.10); border:1px solid rgba(71, 250, 47, 0.45); border-radius:12px; padding:14px;">
+        <div style="font-weight:800; color:{NEON_GREEN}; font-size:0.98rem;">🔥 2027 EARLY RE-LOCK WINDOW OPEN</div>
+        <div style="color:#E2E8F0; font-size:0.88rem; margin-top:4px;">
+            Re-register your squad in the next <b>48 hours</b> to lock the lowest ticket tier of the year (<b>499 RON</b>).
+        </div>
+    </div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+
+            if uploaded:
+                image_files = [f for f in uploaded if f.type.startswith("image/")]
+                if image_files:
+                    st.caption("Unlocked Squad Memories:")
+                    img_cols = st.columns(min(len(image_files), 3))
+                    for col, img in zip(img_cols, image_files[:3]):
+                        col.image(img, use_container_width=True)
+        else:
+            st.markdown(
+                f"""
+<div class="squad-card" style="text-align:center; padding:42px 26px;">
+    <div style="font-size:2.4rem; margin-bottom:8px;">🔒</div>
+    <span class="badge muted-badge">TIME-LOCKED VAULT</span>
+    <h3 style="margin:12px 0 8px 0;">Sealed Until Monday Morning</h3>
+    <p style="color:{TEXT_MUTED}; font-size:0.92rem; max-width:420px; margin:0 auto;">
+        All photos &amp; videos stay hidden while the festival is live so everyone stays in the moment.
+        Click <b>Simulate Monday Morning</b> on the left to preview the aftermovie &amp; 2027 re-lock hook.
+    </p>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+
+
+def render_organizer_roi_tab() -> None:
+    """Render Tab 5: Financial impact, unit economics, and virality simulator."""
+    st.markdown("### Financial Impact & Virality (Organizer Dashboard)")
+    st.caption(
+        "Model how Split & Lock + wristband credits convert referral virality into high-margin ticket & bar revenue."
+    )
+
+    s1, s2, s3 = st.columns(3, gap="medium")
     with s1:
         ticket_price = st.slider("Average Ticket Price (RON)", 400, 1200, 650)
     with s2:
@@ -248,8 +1046,113 @@ with tabs[4]:
     net_gain_per_referral = revenue_per_new_friend - real_cost_bonus
     roi_multiplier = round(net_gain_per_referral / max(real_cost_bonus, 1), 1)
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Viral Coefficient (K-Factor)", "1.42", "+42% organic growth")
-    m2.metric("Real Cost of Wristband Bonus", f"{real_cost_bonus:.0f} RON", f"Perceived value: {bonus_credit} RON")
-    m3.metric("New Revenue per Referred Friend", f"{revenue_per_new_friend} RON", "Ticket + Bar Spend")
-    m4.metric("Squad Campaign ROI", f"{roi_multiplier}x", "vs. Paid Meta/TikTok Ads")
+    st.write("")
+    kpis = [
+        ("Viral Coefficient (K-Factor)", "1.42", "+42% organic squad growth", NEON_GREEN),
+        (
+            "Real Cost of Wristband Bonus",
+            f"{real_cost_bonus:.0f} RON",
+            f"Perceived value: {bonus_credit} RON (30% COGS)",
+            NEON_YELLOW,
+        ),
+        (
+            "New Revenue / Referred Friend",
+            f"{revenue_per_new_friend} RON",
+            f"{ticket_price} ticket + {avg_bar_spend} bar spend",
+            NEON_GREEN,
+        ),
+        (
+            "Squad Campaign ROI",
+            f"{roi_multiplier}x",
+            "Net return vs. Paid Meta/TikTok Ads",
+            NEON_YELLOW,
+        ),
+    ]
+
+    m_cols = st.columns(4, gap="medium")
+    for col, (label, value, sub, color) in zip(m_cols, kpis):
+        with col:
+            st.markdown(
+                f"""
+<div class="roi-card">
+    <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; text-transform:uppercase; letter-spacing:0.06em;">
+        {label}
+    </div>
+    <div class="roi-value" style="color:{color};">{value}</div>
+    <div style="font-size:0.82rem; color:#CBD5E1;">{sub}</div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+
+    ticket_pct = int((ticket_price / max(revenue_per_new_friend, 1)) * 100)
+    bar_pct = 100 - ticket_pct
+    cost_pct = min(int((real_cost_bonus / max(revenue_per_new_friend, 1)) * 100), 100)
+
+    st.markdown(
+        f"""
+<div class="squad-card" style="margin-top:16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+            <span class="badge green-badge">UNIT ECONOMICS PER REFERRED ATTENDEE</span>
+            <h3 style="margin:8px 0 4px 0;">Net Gain: <span style="color:{NEON_GREEN};">{net_gain_per_referral:,.0f} RON</span> per friend</h3>
+        </div>
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.82rem; color:{TEXT_MUTED};">
+            70% Margin on Wristband Credit · Zero Ad Spend CAC
+        </div>
+    </div>
+    <div style="margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:5px;">
+            <span>Revenue Mix (Ticket {ticket_pct}% + Bar {bar_pct}%)</span>
+            <b>{revenue_per_new_friend} RON</b>
+        </div>
+        <div style="height:12px; background:#1B222C; border-radius:999px; overflow:hidden; display:flex;">
+            <div style="width:{ticket_pct}%; background:{NEON_GREEN};"></div>
+            <div style="width:{bar_pct}%; background:{NEON_YELLOW};"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin:12px 0 5px 0;">
+            <span>Actual COGS Cost of Wristband Perk</span>
+            <b style="color:{NEON_YELLOW};">{real_cost_bonus:.0f} RON ({cost_pct}% of gross revenue)</b>
+        </div>
+        <div style="height:10px; background:#1B222C; border-radius:999px; overflow:hidden;">
+            <div style="width:{max(cost_pct, 2)}%; background:#F97316; border-radius:999px;"></div>
+        </div>
+    </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
+
+def main() -> None:
+    """Entry point for the SQ△D Streamlit application."""
+    init_state()
+    inject_custom_css()
+
+    stats = get_squad_stats(st.session_state.members)
+    festival, meta = render_header(stats)
+
+    tabs = st.tabs(
+        [
+            "1. △ Squad Meter & Split-Lock",
+            "2. ◈ Vibe Card (Wrapped)",
+            "3. ❖ Mystery Drops",
+            "4. ◉ Memory Capsule",
+            "5. ⚡ Organizer ROI (Admin)",
+        ]
+    )
+
+    with tabs[0]:
+        render_squad_meter_tab(stats, meta)
+    with tabs[1]:
+        render_vibe_card_tab(festival, meta, stats)
+    with tabs[2]:
+        render_mystery_drops_tab(stats)
+    with tabs[3]:
+        render_memory_capsule_tab(stats)
+    with tabs[4]:
+        render_organizer_roi_tab()
+
+
+if __name__ == "__main__":
+    main()
