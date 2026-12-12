@@ -1,5 +1,6 @@
 import html
 import random
+import re
 import textwrap
 import time
 import streamlit as st
@@ -52,6 +53,172 @@ DEFAULT_MEMBERS = [
     {"name": "Andrei", "paid": True, "artists": ["Killa Fonic", "Erika Isac", "Carla's Dreams"]},
 ]
 
+RO_TEXT = {
+    "Squad sections": "Secțiuni squad", "Squad Meter": "Panoul squad", "Vibe Card": "Card de vibe",
+    "Mystery Drops": "Surprize misterioase", "Memory Capsule": "Capsula amintirilor",
+    "Login": "Autentificare", "Language": "Limba", "See my squad": "Vezi squad-ul meu",
+    "Your Beach, Please! 2027 squad starts here": "Squad-ul tău Beach, Please! 2027 începe aici",
+    "BEACH, PLEASE! 2027": "BEACH, PLEASE! 2027", "Active Squad": "Squad activ",
+    "Confirmed Roster": "Membri confirmați", "Paid": "Plătiți", "pending": "în așteptare",
+    "Perks &amp; Drops": "Beneficii și surprize", "Tiers Unlocked": "niveluri deblocate",
+    "Squad Mission & Ticket Timer": "Misiunea squad-ului și timpul rezervării",
+    "Invite friends via one link. A reserved ticket stays on hold for 48 hours.": "Invită-ți prietenii printr-un singur link. Un bilet rezervat este păstrat timp de 48 de ore.",
+    "Your Squad Name": "Numele squad-ului", "Type your squad name and press Enter...": "Scrie numele squad-ului și apasă Enter...",
+    "Squad name is empty — type a name and press Enter": "Numele squad-ului este gol — scrie un nume și apasă Enter",
+    "Squad renamed to": "Numele squad-ului a fost schimbat în", "Active:": "Activ:", "Press Enter to rename": "Apasă Enter pentru a redenumi",
+    "Live Demo Controls": "Controale demo", "+ Friend Reserves Spot": "+ Rezervă un loc pentru un prieten",
+    "✔ Confirm All Payments": "✔ Confirmă toate plățile", "↺ Reset": "↺ Resetează",
+    "Squad Roster": "Lista squad-ului", "members": "membri", "PAID": "PLĂTIT",
+    "RESERVED": "REZERVAT", "Pay": "Plătește", "SQUAD METER:": "PROGRES SQUAD:",
+    "SQUAD METER": "PROGRES SQUAD", "Reserved ticket price:": "Prețul biletului rezervat:",
+    "Ticket price:": "Prețul biletului:", "Add a friend to reserve a ticket for 48 hours.": "Adaugă un prieten pentru a-i rezerva un bilet timp de 48 de ore.",
+    "Maximum squad tier reached! Every perk is active.": "Ai atins nivelul maxim al squad-ului! Toate beneficiile sunt active.",
+    "Add ": "Adaugă ", " more confirmed friend": " prieten(i) confirmat(ți) în plus",
+    " to unlock all squad rewards.": " pentru a debloca toate recompensele squad-ului.",
+    "RESERVED TICKET:": "BILET REZERVAT:", "LEFT": "RĂMASE", "SAVE ": "ECONOMISEȘTI ", " / TICKET": " / BILET",
+    "Squad Milestone Perks": "Beneficiile squad-ului", "Claim each reward as soon as your squad unlocks it.": "Revendică fiecare recompensă imediat ce squad-ul o deblochează.",
+    "Tier 1 · 2 Friends": "Nivelul 1 · 2 prieteni", "Tier 2 · 4 Friends": "Nivelul 2 · 4 prieteni", "Tier 3 · 6 Friends": "Nivelul 3 · 6 prieteni",
+    "Early Bird price locked for the entire squad": "Preț Early Bird blocat pentru întregul squad",
+    "FREE FAST-LANE entry at festival gates": "Acces rapid GRATUIT la intrarea festivalului",
+    "50 RON WRISTBAND CREDIT each + Secret Bar Access": "Credit de 50 RON pe brățară pentru fiecare + acces la barul secret",
+    "CLAIMED": "REVENDICATĂ", "CLAIM": "REVENDICĂ", "NEED ": "MAI AI NEVOIE DE ", " MORE": " ÎN PLUS",
+    "Reward claimed: ": "Recompensă revendicată: ", "Unlocked Tiers (": "Niveluri deblocate (",
+    "No tiers unlocked yet — confirm at least 2 paid friends to unlock Tier 1.": "Niciun nivel deblocat — confirmă cel puțin 2 prieteni plătitori pentru a debloca nivelul 1.",
+    "Squad Vibe Card (Shareable Story)": "Cardul de vibe al squad-ului (story de distribuit)",
+    "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists.": "Un pass de festival 9:16 creat automat pe baza artiștilor preferați ai squad-ului tău de pe Spotify/Apple Music.",
+    "MOSHPIT COMPATIBILITY": "COMPATIBILITATE MOSHPIT", "YOUR SHARED HEADLINER": "ARTISTUL PREFERAT AL SQUAD-ULUI",
+    "LINEUP OVERLAP": "ARTIȘTI ÎN COMUN", "Squad Taste Breakdown": "Preferințele squad-ului",
+    "VIRAL LOOP": "DISTRIBUIRE VIRALĂ", "Why It Converts Friends": "De ce își invită prietenii",
+    "Every member gets a custom story card matching the festival's visual identity.": "Fiecare membru primește un story personalizat în stilul vizual al festivalului.",
+    "1-Click Share to Instagram Story": "Distribuie în Instagram Story cu un singur clic",
+    "attaches a direct sticker link into your squad's Split &amp; Lock checkout.": "adaugă un link direct către pagina de plată Split &amp; Lock a squad-ului.",
+    "Generate Unique Invite Link": "Generează un link unic de invitație", " members": " membri",
+    "In-Festival Mystery Drops & Secret Quests": "Surprize misterioase și misiuni secrete la festival",
+    "Squad Status:": "Status squad:", "CONFIRMED MEMBERS": "MEMBRI CONFIRMAȚI",
+    "Larger squads unlock hidden zones and flash drops across festival grounds.": "Squad-urile mai mari deblochează zone ascunse și surprize rapide în festival.",
+    "HYDRATION · 22:00–00:00": "HIDRATARE · 22:00–00:00", "⚡ SECRET HYDRATION POINT": "⚡ PUNCT SECRET DE HIDRATARE",
+    "Next to Secondary Stage. Free chilled water + instant powerbank swap for the whole squad.": "Lângă scena secundară. Apă rece gratuită și schimb instant de baterii externe pentru tot squad-ul.",
+    "FLASH DROP · 23:30 (15 MIN)": "SURPRIZĂ RAPIDĂ · 23:30 (15 MIN)", "🍹 POP-UP BAR 1+1": "🍹 BAR POP-UP 1+1",
+    "Secret QR code pushed via push notification. 15 minutes to reach East Bar for 1+1 on any drink.": "Cod QR secret trimis prin notificare. Ai 15 minute să ajungi la barul estic pentru oferta 1+1 la orice băutură.",
+    "VIP ACCESS · SURPRISE SET": "ACCES VIP · SHOW SURPRIZĂ", "🎤 SECRET SET ACCESS": "🎤 ACCES LA SHOW-UL SECRET",
+    "Backstage / elevated deck access for a surprise headliner announced 20 minutes before doors.": "Acces în culise sau pe platforma înălțată pentru un headliner-surpriză, anunțat cu 20 de minute înainte.",
+    "UNLOCKED (": "DEBLOCAT (", " MEMBERS)": " MEMBRI)", "REQUIRES ": "NECESITĂ ",
+    "● PASS READY TO CLAIM": "● PASS DISPONIBIL PENTRU REVENDICARE", " MORE MEMBER(S) NEEDED": " MEMBRU(I) ÎN PLUS NECESAR(I)",
+    "Reveal QR Pass": "Arată pass-ul QR", "ACTIVE QUEST PASS": "PASS DE MISIUNE ACTIV",
+    "Show this code to festival staff at the drop point:": "Arată acest cod personalului festivalului la punctul indicat:",
+    "Squad Memory Capsule (Next-Year Retention)": "Capsula de amintiri a squad-ului (pentru anul viitor)",
+    "Photos and clips captured by your squad stay sealed in a shared vault until Monday morning — driving instant 2027 re-locks.": "Fotografiile și clipurile squad-ului rămân într-un seif comun până luni dimineață — apoi vă puteți rezerva biletele pentru 2027.",
+    "Drop festival memories into your squad capsule": "Adaugă amintiri din festival în capsula squad-ului",
+    "🔓 Simulate Monday Morning: Unlock Capsule": "🔓 Simulează luni dimineață: deschide capsula", "🔒 Re-Seal": "🔒 Sigilează din nou",
+    "VAULT TELEMETRY": "DATELE SEIFULUI", "Uploaded clips/photos": "Clipuri/fotografii încărcate", "file(s)": "fișier(e)",
+    "Contributors": "Contribuitori", "squad members": "membri ai squad-ului", "CAPSULE UNLOCKED · MONDAY 10:00": "CAPSULĂ DEBLOCATĂ · LUNI 10:00",
+    "AFTERMOVIE READY": "AFTERMOVIE-UL ESTE GATA", "MAINSTAGE": "SCENA PRINCIPALĂ", "GROUP ORDERS": "COMENZI DE GRUP", "TOP SET": "CEL MAI BUN SHOW",
+    "🔥 2027 EARLY RE-LOCK WINDOW OPEN": "🔥 REZERVĂRILE EARLY BIRD 2027 SUNT DESCHISE",
+    "Re-register your squad in the next ": "Reînscrie squad-ul în următoarele ", " to lock the lowest ticket tier of the year (": " pentru a obține cel mai mic preț la bilete (",
+    "Unlocked Squad Memories:": "Amintirile deblocate ale squad-ului:", "TIME-LOCKED VAULT": "SEIF CU ACCES TEMPORIZAT",
+    "Sealed Until Monday Morning": "Sigilat până luni dimineață", "All photos &amp; videos stay hidden while the festival is live so everyone stays in the moment.": "Fotografiile și videoclipurile rămân ascunse cât timp festivalul este în desfășurare, ca să vă bucurați de moment.",
+    "Click ": "Apasă ", " on the left to preview the aftermovie &amp; 2027 re-lock hook.": " din stânga pentru a vedea aftermovie-ul și oferta de rezervare pentru 2027.",
+    "Financial Impact & Virality (Organizer Dashboard)": "Impact financiar și viralitate (panoul organizatorului)",
+    "Model how Split & Lock + wristband credits convert referral virality into high-margin ticket & bar revenue.": "Simulează cum Split & Lock și creditele de brățară transformă invitațiile în venituri din bilete și bar.",
+    "Average Ticket Price (RON)": "Prețul mediu al biletului (RON)", "Avg Bar/Food Spend per Attendee (RON)": "Cheltuiala medie la bar/mâncare per participant (RON)",
+    "Wristband Bonus Credit at 6 Friends (RON)": "Credit bonus pe brățară la 6 prieteni (RON)",
+    "Viral Coefficient (K-Factor)": "Coeficient viral (factor K)", "+42% organic squad growth": "+42% creștere organică a squad-ului",
+    "Real Cost of Wristband Bonus": "Costul real al bonusului de brățară", "Perceived value: ": "Valoare percepută: ", " (30% COGS)": " (30% costuri)",
+    "New Revenue / Referred Friend": "Venit nou / prieten invitat", " ticket + ": " bilet + ", " bar spend": " cheltuieli la bar",
+    "Squad Campaign ROI": "Rentabilitatea campaniei squad-ului", "Net return vs. Paid Meta/TikTok Ads": "Randament net față de reclamele plătite Meta/TikTok",
+    "UNIT ECONOMICS PER REFERRED ATTENDEE": "ECONOMIE PER PARTICIPANT INVITAT", "Net Gain:": "Câștig net:", " per friend": " per prieten",
+    "70% Margin on Wristband Credit · Zero Ad Spend CAC": "Marjă de 70% la creditul de brățară · cost zero pentru achiziția clienților",
+    "Revenue Mix (Ticket ": "Venituri (bilet ", "% + Bar ": "% + bar ", "Actual COGS Cost of Wristband Perk": "Costul real al beneficiului de brățară",
+    " of gross revenue)": " din venitul brut)", "Need to know": "Informații utile", "Discover": "Descoperă", "My ticket": "Biletul meu",
+    "Your Beach, Please! 2027 squad starts here": "Squad-ul tău Beach, Please! 2027 începe aici",
+    "Squad Access Portal": "Portalul squad-ului", "SQUAD LOGIN": "AUTENTIFICARE SQUAD",
+    "How do you want to get started?": "Cum vrei să începi?",
+    "Join your friends with a ticket code, or jump straight into your squad dashboard.": "Alătură-te prietenilor cu un cod de bilet sau intră direct în panoul squad-ului.",
+    "Join a squad": "Alătură-te unui squad", "STEP 1 · TICKET CHECK": "PASUL 1 · VERIFICAREA BILETULUI",
+    "Enter your ticket": "Introdu biletul", "Demo ticket code:": "Cod demo pentru bilet:", "Ticket code": "Codul biletului",
+    "Verify ticket": "Verifică biletul", "Ticket not recognized. For this demo, enter TICKET-0000.": "Biletul nu a fost recunoscut. Pentru acest demo, introdu TICKET-0000.",
+    "Back": "Înapoi", "STEP 2 · VIBE PROFILE": "PASUL 2 · PROFILUL TĂU MUZICAL",
+    "Pick your favorite artists": "Alege artiștii preferați", "Choose up to 3 artists to build your squad compatibility score.": "Alege până la 3 artiști pentru a calcula compatibilitatea squad-ului.",
+    "Your name": "Numele tău", "Choose up to 3 artists": "Alege până la 3 artiști", "Join the squad": "Intră în squad",
+    "This squad is full. A squad can have up to 6 members.": "Acest squad este plin. Poate avea cel mult 6 membri.",
+    "Add your name to join the squad.": "Introdu numele tău pentru a intra în squad.", "Choose at least one favorite artist.": "Alege cel puțin un artist preferat.",
+    "Back to ticket": "Înapoi la bilet", "Your squad starts here": "Squad-ul tău începe aici",
+    "PASS #2027": "BILET #2027", "SQUAD WRAPPED": "RECAPITULAREA SQUAD-ULUI", "DNA:": "VIBE:",
+    "RAGE & COASTAL TRAP": "FURIE ȘI TRAP DE LITORAL", " member": " membru",
+    "SQUAD ROSTER": "LISTA SQUAD-ULUI", "UNLOCKED": "DEBLOCAT", "LOCKED": "BLOCAT",
+    "YOUR SQUAD": "SQUAD-UL TĂU", "SHARED HEADLINER": "ARTISTUL PREFERAT AL SQUAD-ULUI",
+    "PASS READY TO CLAIM": "PASS DISPONIBIL PENTRU REVENDICARE", "TICKET CHECK": "VERIFICAREA BILETULUI",
+    "SAVINGS": "ECONOMII", "48 hours": "48 de ore", "No tiers unlocked yet": "Niciun nivel deblocat încă",
+    "Secret Bar Access": "Acces la barul secret", "Your squad's taste": "Preferințele squad-ului tău",
+    "Favorites": "Preferințe", "Unlock the next tier": "Deblochează nivelul următor", "Tier Rewards": "Recompense pe niveluri",
+    "Your ticket": "Biletul tău", "Choose your artists": "Alege artiștii", "Continue": "Continuă",
+    "BACK": "ÎNAPOI", "NEXT": "URMĂTORUL", "CONFIRM": "CONFIRMĂ", "CLOSE": "ÎNCHIDE",
+    "Your Beach, Please! 2027 squad starts here": "Squad-ul tău Beach, Please! 2027 începe aici",
+    "RESERVED TICKET:": "BILET REZERVAT:", "LOCKED · NEED ": "BLOCAT · MAI AI NEVOIE DE ",
+    "Unlocked Tiers": "Niveluri deblocate", "SQUAD METER: ": "PROGRES SQUAD: ",
+    "MOSHPIT COMPATIBILITY": "COMPATIBILITATE MOSHPIT", "YOUR SHARED HEADLINER": "ARTISTUL PREFERAT AL SQUAD-ULUI",
+    "Squad Taste Breakdown": "Preferințele squad-ului", "LINEUP OVERLAP": "ARTIȘTI ÎN COMUN",
+    "VIRAL LOOP": "DISTRIBUIRE VIRALĂ", "Why It Converts Friends": "De ce își invită prietenii",
+    "SQUAD WRAPPED": "RECAPITULAREA SQUAD-ULUI", "DNA:": "VIBE:",
+    "Squad Status:": "Status squad:", "CONFIRMED MEMBERS": "MEMBRI CONFIRMAȚI",
+    "Drop festival memories into your squad capsule": "Adaugă amintiri din festival în capsula squad-ului",
+    "Uploaded clips/photos": "Clipuri/fotografii încărcate", "Contributors": "Contribuitori",
+    "photos/videos": "fotografii/videoclipuri", "files": "fișiere", "hours": "ore",
+    "NET GAIN:": "CÂȘTIG NET:", "per friend": "per prieten", "Revenue Mix": "Venituri",
+    "Ticket": "Bilet", "Bar": "Bar", "Actual COGS Cost of Wristband Perk": "Costul real al beneficiului de brățară",
+    "Add <b>": "Adaugă <b>", " more confirmed friend": " prieten(i) confirmat(ți) în plus",
+    " hrs": " ore", " drinks": " băuturi", "Simulate Monday Morning": "Simulează luni dimineață",
+    "Spotify/Apple Music": "Spotify/Apple Music", "split-lock pricing": "prețuri Split-Lock",
+    "your squad dashboard": "panoul squad-ului tău", "Ticket Rate": "Prețul biletului",
+}
+
+
+def translate_text(value):
+    """Translate visible English copy to Romanian when Romanian is selected."""
+    if not isinstance(value, str) or st.session_state.get("language", "EN") != "RO":
+        return value
+    value = re.sub(
+        r"Add <b>(\d+) more confirmed friends?</b> to unlock all squad rewards\.",
+        lambda match: f"Adaugă <b>{match.group(1)} {'prieten confirmat' if match.group(1) == '1' else 'prieteni confirmați'} în plus</b> pentru a debloca toate recompensele squad-ului.",
+        value,
+    )
+    for english, romanian in sorted(RO_TEXT.items(), key=lambda item: len(item[0]), reverse=True):
+        value = value.replace(english, romanian)
+    return value
+
+
+def install_localization_wrappers() -> None:
+    """Translate Streamlit-rendered text while preserving internal widget values."""
+    originals = getattr(st, "_sqad_original_methods", {})
+    content_methods = {"markdown", "html", "caption", "write", "text", "title", "header", "subheader", "success", "error", "warning", "info"}
+    label_methods = {"button", "form_submit_button", "text_input", "text_area", "number_input", "selectbox", "multiselect", "radio", "checkbox", "slider", "file_uploader", "expander"}
+    for method_name in content_methods | label_methods:
+        original = originals.get(method_name)
+        if original is None:
+            original = getattr(st, method_name, None)
+            if original is not None:
+                originals[method_name] = original
+        if original is None:
+            continue
+
+        def localized(*args, _original=original, _name=method_name, **kwargs):
+            args = list(args)
+            if _name in content_methods:
+                args = [translate_text(arg) if isinstance(arg, str) else arg for arg in args]
+            elif args and isinstance(args[0], str):
+                args[0] = translate_text(args[0])
+            elif isinstance(kwargs.get("label"), str):
+                kwargs["label"] = translate_text(kwargs["label"])
+            if _name == "text_input" and isinstance(kwargs.get("placeholder"), str):
+                kwargs["placeholder"] = translate_text(kwargs["placeholder"])
+            if _name == "radio" and st.session_state.get("language", "EN") == "RO":
+                old_format = kwargs.get("format_func", str)
+                kwargs["format_func"] = lambda choice: translate_text(old_format(choice))
+            return _original(*args, **kwargs)
+
+        setattr(st, method_name, localized)
+    st._sqad_original_methods = originals
+
 
 def init_state() -> None:
     """Initialize session state defaults for the SQ△D demo."""
@@ -71,12 +238,18 @@ def init_state() -> None:
         st.session_state.revealed_drop = None
     if "open_tiers" not in st.session_state:
         st.session_state.open_tiers = set()
+    if "claimed_tiers" not in st.session_state:
+        st.session_state.claimed_tiers = set()
+    if "pending_tier_reward" not in st.session_state:
+        st.session_state.pending_tier_reward = None
     if "entry_view" not in st.session_state:
         st.session_state.entry_view = "welcome"
     if "ticket_verified" not in st.session_state:
         st.session_state.ticket_verified = False
     if "active_section" not in st.session_state:
         st.session_state.active_section = "Squad Meter"
+    if "language" not in st.session_state:
+        st.session_state.language = "EN"
 
 
 def on_squad_name_change() -> None:
@@ -90,6 +263,24 @@ def on_squad_name_change() -> None:
         st.session_state.squad_just_renamed = False
         if not cleaned:
             st.session_state.last_squad_name = ""
+
+
+@st.dialog("🎉")
+def show_tier_reward_dialog(title: str, reward: str) -> None:
+    """Show the claimed reward in a popup."""
+    st.subheader(f"🎉 {title}")
+    st.success(f"Reward claimed: {reward}")
+
+
+def on_tier_button_click(req: int, title: str, reward: str, unlocked: bool) -> None:
+    """Claim an available tier or toggle details for a locked tier."""
+    if unlocked:
+        st.session_state.claimed_tiers.add(req)
+        st.session_state.pending_tier_reward = (req, title, reward)
+    elif req in st.session_state.open_tiers:
+        st.session_state.open_tiers.discard(req)
+    else:
+        st.session_state.open_tiers.add(req)
 
 
 def inject_custom_css() -> None:
@@ -749,6 +940,11 @@ div.stButton > button[kind="secondary"]:hover {{
     color: {NEON_GREEN};
     background: rgba(71, 250, 47, 0.08);
 }}
+div[class*="st-key-tier_lock_"] button:disabled {{
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}}
 
 /* Inputs & Selectbox */
 div[data-testid="stWidgetLabel"] p {{
@@ -935,7 +1131,7 @@ def get_squad_stats(members: list[dict]) -> dict:
 def render_header(stats: dict) -> tuple[str, dict]:
     """Render the Beach, Please!-style pill top bar and centered squad summary."""
     with st.container(key="bp_topbar"):
-        brand_col, menu_col, action_col = st.columns([1.3, 3.0, 1.3], vertical_alignment="center")
+        brand_col, menu_col, language_col, action_col = st.columns([1.25, 3.0, 0.75, 1.05], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
@@ -952,6 +1148,8 @@ def render_header(stats: dict) -> tuple[str, dict]:
                 label_visibility="collapsed",
                 key="active_section",
             )
+        with language_col:
+            st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
         with action_col:
             if st.button("Login", key="topbar_login_btn"):
                 st.session_state.entry_view = "welcome"
@@ -1188,7 +1386,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             _render_squad_meter_card()
 
         st.markdown("#### Squad Milestone Perks")
-        st.caption("Open a tier to see the rewards your squad can unlock.")
+        st.caption("Claim each reward as soon as your squad unlocks it.")
 
         tiers = [
             (
@@ -1204,25 +1402,39 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
         for idx, (req, title, desc) in enumerate(tiers):
             unlocked = paid_count >= req
             is_open = req in st.session_state.open_tiers
+            claimed = req in st.session_state.claimed_tiers
             if unlocked:
                 unlocked_tiers.append(title)
 
             lock_icon = "✓" if unlocked else "○"
-            status_text = "UNLOCKED" if unlocked else f"NEED {req - paid_count} MORE"
+            status_text = (
+                "CLAIMED" if claimed else "CLAIM"
+            ) if unlocked else f"NEED {req - paid_count} MORE"
             caret = "▾" if is_open else "▸"
-            btn_label = f"{lock_icon}  {title}  ·  {status_text}  {caret}"
+            btn_label = (
+                f"🎁  {title}  ·  {status_text}"
+                if unlocked
+                else f"{lock_icon}  {title}  ·  {status_text}  {caret}"
+            )
 
-            if st.button(
+            st.button(
                 btn_label,
                 key=f"tier_lock_{req}",
                 type="primary" if unlocked else "secondary",
                 use_container_width=True,
-            ):
-                if is_open:
-                    st.session_state.open_tiers.discard(req)
-                else:
-                    st.session_state.open_tiers.add(req)
-                st.rerun()
+                disabled=claimed,
+                on_click=on_tier_button_click,
+                args=(req, title, desc, unlocked),
+            )
+
+            if claimed:
+                st.success(f"🎉 {title} claimed — {desc}")
+
+            pending_reward = st.session_state.pending_tier_reward
+            if pending_reward and pending_reward[0] == req:
+                _, reward_title, reward_desc = pending_reward
+                st.session_state.pending_tier_reward = None
+                show_tier_reward_dialog(reward_title, reward_desc)
 
             if is_open:
                 card_cls = (
@@ -1668,7 +1880,7 @@ def render_organizer_roi_tab() -> None:
 def render_entry_flow() -> None:
     """Render the login/entry flow shown on fresh page load or when opening Login."""
     with st.container(key="bp_topbar"):
-        brand_col, spacer_col, action_col = st.columns([1.4, 2.6, 1.4], vertical_alignment="center")
+        brand_col, spacer_col, language_col, action_col = st.columns([1.35, 2.5, 0.75, 1.15], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
@@ -1682,6 +1894,8 @@ def render_entry_flow() -> None:
                 "<div style='text-align:center; font-family:Inter,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:rgba(255,255,255,0.58);'>Squad Access Portal</div>",
                 unsafe_allow_html=True,
             )
+        with language_col:
+            st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
         with action_col:
             if st.button("See my squad", key="topbar_skip_login_btn"):
                 st.session_state.entry_view = "squad"
@@ -1779,6 +1993,7 @@ def render_entry_flow() -> None:
 
 def main() -> None:
     """Entry point for the SQ△D Streamlit application."""
+    install_localization_wrappers()
     init_state()
     inject_custom_css()
 
