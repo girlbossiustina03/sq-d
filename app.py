@@ -1,5 +1,6 @@
 
 import base64
+import hashlib
 import html
 import io
 import random
@@ -75,6 +76,8 @@ def get_shared_registry() -> dict:
                 "members": [dict(member, artists=list(member["artists"])) for member in DEFAULT_MEMBERS],
                 "ticket_inventory": list(DEMO_TICKET_CODES),
                 "general_invite": None,
+                "capsule_media": [],
+                "capsule_unlocked": False,
             }
         },
         "invites": {},
@@ -92,6 +95,8 @@ def sync_from_shared() -> None:
             st.session_state.squad_name = squad["name"]
             st.session_state.last_squad_name = squad["name"]
             st.session_state.members = [dict(member, artists=list(member["artists"])) for member in squad["members"]]
+            st.session_state.capsule_media = list(squad.get("capsule_media", []))
+            st.session_state.capsule_unlocked = bool(squad.get("capsule_unlocked", False))
 
 
 def sync_to_shared() -> None:
@@ -102,6 +107,49 @@ def sync_to_shared() -> None:
         squad = registry["squads"].get(squad_id)
         if squad:
             squad["name"] = st.session_state.get("squad_name", squad["name"])
+
+
+def store_capsule_uploads(uploaded_files) -> list[dict]:
+    """Add new memory capsule uploads to the shared squad record."""
+    registry = get_shared_registry()
+    squad_id = st.session_state.get("squad_id", "default")
+    with registry["lock"]:
+        squad = registry["squads"].get(squad_id)
+        if not squad:
+            return []
+        media = squad.setdefault("capsule_media", [])
+        known_digests = {item["digest"] for item in media}
+        member_id = st.session_state.get("current_member_id")
+        current_member = next(
+            (member for member in squad["members"] if member.get("id") == member_id),
+            None,
+        )
+        uploader_name = current_member.get("name", "Squad member") if current_member else "Squad member"
+        for upload in uploaded_files or []:
+            data = upload.getvalue()
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in known_digests:
+                continue
+            media.append({
+                "digest": digest,
+                "name": upload.name,
+                "type": upload.type or "application/octet-stream",
+                "data": data,
+                "uploaded_by": uploader_name,
+            })
+            known_digests.add(digest)
+        return list(media)
+
+
+def set_capsule_unlocked(unlocked: bool) -> None:
+    """Share the capsule's sealed or unlocked state with the whole squad."""
+    registry = get_shared_registry()
+    squad_id = st.session_state.get("squad_id", "default")
+    with registry["lock"]:
+        squad = registry["squads"].get(squad_id)
+        if squad:
+            squad["capsule_unlocked"] = unlocked
+    st.session_state.capsule_unlocked = unlocked
 
 
 def make_invite_link(token: str) -> str:
@@ -152,6 +200,8 @@ def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
             "members": [owner],
             "ticket_inventory": list(DEMO_TICKET_CODES),
             "general_invite": None,
+            "capsule_media": [],
+            "capsule_unlocked": False,
         }
 
     st.session_state.squad_id = squad_id
@@ -2388,18 +2438,20 @@ def render_memory_capsule_tab(stats: dict) -> None:
             "Drop festival memories into your squad capsule",
             accept_multiple_files=True,
             type=["png", "jpg", "jpeg", "webp", "mp4", "mov"],
+            key=f"capsule_upload_{st.session_state.squad_id}",
         )
+        shared_media = store_capsule_uploads(uploaded)
         b_unlock, b_seal = st.columns([2, 1])
         with b_unlock:
             if st.button("🔓 Simulate Monday Morning: Unlock Capsule"):
-                st.session_state.capsule_unlocked = True
+                set_capsule_unlocked(True)
                 st.rerun()
         with b_seal:
             if st.button("🔒 Re-Seal", type="secondary"):
-                st.session_state.capsule_unlocked = False
+                set_capsule_unlocked(False)
                 st.rerun()
 
-        upload_count = len(uploaded) if uploaded else 0
+        upload_count = len(shared_media)
         st.markdown(
             f"""
 <div class="squad-card" style="margin-top:12px;">
@@ -2452,15 +2504,25 @@ def render_memory_capsule_tab(stats: dict) -> None:
                 unsafe_allow_html=True,
             )
 
-            if uploaded:
-                image_files = [f for f in uploaded if f.type.startswith("image/")]
-                if image_files:
-                    st.caption("Your squad photos are playing as an aftermovie reel:")
-                    reel_html = build_memory_reel_html(image_files)
-                    if reel_html:
-                        st.html(reel_html)
-                    if len(image_files) > 12:
-                        st.caption("The reel shows the first 12 photos.")
+            image_files = [
+                io.BytesIO(item["data"])
+                for item in shared_media
+                if item["type"].startswith("image/")
+            ]
+            video_files = [
+                item for item in shared_media
+                if item["type"].startswith("video/")
+            ]
+            if image_files:
+                st.caption("Your squad photos are playing as an aftermovie reel:")
+                reel_html = build_memory_reel_html(image_files)
+                if reel_html:
+                    st.html(reel_html)
+                if len(image_files) > 12:
+                    st.caption("The reel shows the first 12 photos.")
+            for video_index, video in enumerate(video_files, start=1):
+                st.caption(f"Squad video {video_index}: {html.escape(video['name'])}")
+                st.video(video["data"], format=video["type"])
         else:
             st.markdown(
                 f"""
