@@ -2380,8 +2380,9 @@ def render_mystery_drops_tab(stats: dict) -> None:
 def build_memory_reel_html(image_files) -> str:
     """Build a lightweight, autoplaying photo reel from uploaded images."""
     frames = []
-    for uploaded_image in image_files[:12]:
+    for item in image_files[:12]:
         try:
+            uploaded_image = io.BytesIO(item["data"])
             uploaded_image.seek(0)
             with Image.open(uploaded_image) as source:
                 photo = ImageOps.exif_transpose(source).convert("RGB")
@@ -2389,7 +2390,11 @@ def build_memory_reel_html(image_files) -> str:
                 buffer = io.BytesIO()
                 photo.save(buffer, format="JPEG", quality=82, optimize=True)
             encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-            frames.append(f'<img src="data:image/jpeg;base64,{encoded}" alt="Squad memory">')
+            uploader_name = html.escape(str(item.get("uploaded_by") or "Squad member"))
+            frames.append(
+                f'<img src="data:image/jpeg;base64,{encoded}" alt="Squad memory">'
+                f'<div class="credit">{uploader_name}</div>'
+            )
         except Exception:
             continue
 
@@ -2411,8 +2416,10 @@ def build_memory_reel_html(image_files) -> str:
                  background:#080a0f; isolation:isolate; border:1px solid rgba(255,255,255,.12); }}
         .frame {{ position:absolute; inset:0; opacity:0; animation:reel {duration:.1f}s infinite; }}
         .frame img {{ width:100%; height:100%; display:block; object-fit:cover; animation:drift {interval:.1f}s ease-in-out infinite alternate; }}
+        .credit {{ position:absolute; z-index:2; left:22px; bottom:22px; padding:7px 11px; border-radius:8px;
+                   background:rgba(0,0,0,.62); color:#fff; font-size:14px; font-weight:700; }}
         .shade {{ position:absolute; inset:35% 0 0; z-index:2; background:linear-gradient(transparent,rgba(0,0,0,.78)); pointer-events:none; }}
-        .label {{ position:absolute; z-index:3; left:22px; bottom:22px; font-size:clamp(18px,3vw,28px); font-weight:800; letter-spacing:.04em; }}
+        .label {{ position:absolute; z-index:3; left:22px; top:18px; font-size:clamp(18px,3vw,28px); font-weight:800; letter-spacing:.04em; }}
         .count {{ position:absolute; z-index:3; right:18px; top:16px; padding:7px 11px; border-radius:99px; background:rgba(0,0,0,.56); font-size:12px; }}
         .progress {{ position:absolute; z-index:3; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.18); }}
         .progress:after {{ content:''; display:block; height:100%; background:#F000D4; transform-origin:left; animation:progress {duration:.1f}s linear infinite; }}
@@ -2505,7 +2512,7 @@ def render_memory_capsule_tab(stats: dict) -> None:
             )
 
             image_files = [
-                io.BytesIO(item["data"])
+                item
                 for item in shared_media
                 if item["type"].startswith("image/")
             ]
