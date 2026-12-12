@@ -198,22 +198,39 @@ def create_general_invite(squad_id: str) -> str:
         return squad["general_invite"]
 
 
-def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
+def create_squad(
+    squad_name: str,
+    owner_name: str,
+    artists: list[str],
+    owner_ticket_code: str = "",
+) -> tuple[bool, str]:
     """Create a squad with its creator as the first paid member."""
     registry = get_shared_registry()
     squad_id = secrets.token_urlsafe(9)
     display_owner_name = owner_name.strip()
+    ticket_code = owner_ticket_code.strip().upper()
     owner = {
         "id": secrets.token_urlsafe(8),
         "role": "owner",
         "name": display_owner_name,
         "paid": True,
         "artists": list(artists),
-        "ticket_code": None,
+        "ticket_code": ticket_code or None,
         "ticket_price": FESTIVAL_META["BEACH, PLEASE! 2027"]["wave_price"],
     }
     clean_name = squad_name.strip()
     with registry["lock"]:
+        if not ticket_code:
+            return False, "Enter your ticket code."
+        if ticket_code not in DEMO_TICKET_CODES:
+            return False, "Enter a valid demo ticket code, from TICKET-0000 through TICKET-0005."
+        already_assigned = any(
+            member.get("ticket_code") == ticket_code
+            for squad in registry["squads"].values()
+            for member in squad["members"]
+        )
+        if ticket_code in registry["used_tickets"] or already_assigned:
+            return False, "That ticket has already been used or reserved."
         registry["squads"][squad_id] = {
             "name": clean_name,
             "members": [owner],
@@ -222,6 +239,8 @@ def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
             "capsule_media": [],
             "capsule_unlocked": False,
         }
+        if ticket_code:
+            registry["used_tickets"].add(ticket_code)
 
     st.session_state.squad_id = squad_id
     st.session_state.squad_name = clean_name
@@ -231,7 +250,7 @@ def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
     st.session_state.current_member_id = owner["id"]
     st.session_state.active_section = "Squad Meter"
     st.session_state.entry_view = "squad"
-    return squad_id
+    return True, ""
 
 
 def clear_expired_reservations(registry: dict, squad_id: str) -> None:
@@ -1498,14 +1517,16 @@ div[data-baseweb="popover"] > div {{
     position: fixed;
     inset: 0;
     z-index: 9999;
-    display: flex !important;
-    align-items: flex-start !important;
-    justify-content: center !important;
-    padding-top: 28px !important;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: grid !important;
+    place-items: center !important;
+    padding: 16px !important;
     box-sizing: border-box !important;
+    overflow-y: auto;
+    isolation: isolate;
     background: rgba(0,0,0,0.65);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
 }}
 
 .reward-popup {{
@@ -1516,18 +1537,15 @@ div[data-baseweb="popover"] > div {{
     justify-content: flex-start;
     gap: 12px;
     box-sizing: border-box;
-    width: 460px;
-    max-width: 92vw;
-    min-height: 0;
+    width: min(460px, calc(100vw - 32px));
+    min-height: 96px;
     padding: 14px 22px;
     border-radius: 16px;
     overflow: hidden;
     text-align: left;
     background: rgba(24,18,36,0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     border: 1px solid rgba(240,0,212,0.35);
-    box-shadow: none;
+    box-shadow: 0 18px 48px rgba(0,0,0,.42);
 }}
 
 .reward-popup-mark {{
@@ -1593,7 +1611,7 @@ div[data-baseweb="popover"] > div {{
 
 .st-key-reward_popup_close {{
     position: fixed !important;
-    top: 34px !important;
+    top: calc(50% - 64px) !important;
     left: calc(50% + 190px) !important;
     z-index: 10001 !important;
     width: 28px !important;
@@ -1621,7 +1639,12 @@ div[data-baseweb="popover"] > div {{
 }}
 
 @media (max-width: 500px) {{
+    .reward-popup {{
+        gap: 8px;
+        padding: 14px 16px;
+    }}
     .st-key-reward_popup_close {{
+        top: calc(50% - 72px) !important;
         left: auto !important;
         right: calc(4vw + 6px) !important;
     }}
@@ -2901,15 +2924,25 @@ def render_entry_flow() -> None:
             with st.form("create_squad_form"):
                 new_squad_name = st.text_input("Squad name", placeholder="My Squad", max_chars=28)
                 owner_name = st.text_input("Your name", placeholder="You")
+                owner_ticket_code = st.text_input(
+                    "Your ticket code",
+                    placeholder="TICKET-0000",
+                )
+                st.caption("Enter a demo ticket code: TICKET-0000 through TICKET-0005.")
                 create_submitted = st.form_submit_button("Continue to artists", type="primary")
             if create_submitted:
                 if not new_squad_name.strip():
                     st.error("Add a name for your squad.")
                 elif not owner_name.strip():
                     st.error("Add your name to the squad.")
+                elif not owner_ticket_code.strip():
+                    st.error("Enter your ticket code.")
+                elif owner_ticket_code.strip().upper() not in DEMO_TICKET_CODES:
+                    st.error("Enter a valid demo ticket code, from TICKET-0000 through TICKET-0005.")
                 else:
                     st.session_state.pending_squad_name = new_squad_name.strip()
                     st.session_state.pending_owner_name = owner_name.strip()
+                    st.session_state.pending_owner_ticket_code = owner_ticket_code.strip().upper()
                     st.session_state.entry_view = "create_artists"
                     st.rerun()
             if st.button("Back", type="secondary"):
@@ -2926,12 +2959,16 @@ def render_entry_flow() -> None:
                 st.warning("Choose no more than 5 artists.")
             if render_artist_continue_button("Create Squad", "artist_continue_create"):
                 if len(owner_artists) <= 5:
-                    create_squad(
+                    created, error = create_squad(
                         st.session_state.pending_squad_name,
                         st.session_state.pending_owner_name,
                         owner_artists,
+                        st.session_state.get("pending_owner_ticket_code", ""),
                     )
-                    st.rerun()
+                    if created:
+                        st.rerun()
+                    else:
+                        st.error(error)
         elif st.session_state.entry_view == "login":
             st.markdown("### Owner Login")
             with st.form("owner_login_form"):
