@@ -43,7 +43,6 @@ ARTISTS_POOL = [
     "Holy Molly",
     "Alina Eremia",
 ]
-DEMO_TICKET_CODE = "TICKET-0000"
 
 DEFAULT_MEMBERS = [
     {"name": "Alex (You)", "paid": True, "artists": ["Killa Fonic", "INNA", "Sickotoy"]},
@@ -69,10 +68,6 @@ def init_state() -> None:
         st.session_state.revealed_drop = None
     if "open_tiers" not in st.session_state:
         st.session_state.open_tiers = set()
-    if "entry_view" not in st.session_state:
-        st.session_state.entry_view = "welcome"
-    if "ticket_verified" not in st.session_state:
-        st.session_state.ticket_verified = False
 
 
 def on_squad_name_change() -> None:
@@ -134,12 +129,20 @@ h1, h2, h3, h4 {{
 
 /* Hero Banner */
 .hero-shell {{
-    background: linear-gradient(135deg, rgba(16, 22, 30, 0.92), rgba(10, 13, 18, 0.96));
-    border: 1px solid rgba(71, 250, 47, 0.28);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 8px;
+    box-shadow: none;
+    margin: 0;
+}}
+
+div[data-testid="stVerticalBlockBorderWrapper"]:has(.brand-wordmark) > div {{
+    background: linear-gradient(135deg, rgba(16, 22, 30, 0.96), rgba(10, 13, 18, 0.98));
+    border: 1px solid rgba(71, 250, 47, 0.32);
     border-radius: 18px;
-    padding: 20px 26px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    margin-bottom: 14px;
+    padding: 12px 18px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }}
 
 .brand-wordmark {{
@@ -194,16 +197,51 @@ h1, h2, h3, h4 {{
 /* Top Context Strip */
 .kpi-strip {{
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 78%;
+    max-width: 900px;
+    margin: 10px auto 18px auto;
     gap: 12px;
-    margin: 10px 0 18px 0;
 }}
 
 .kpi-mini {{
     background: rgba(15, 19, 26, 0.85);
     border: 1px solid {BORDER_SUBTLE};
     border-radius: 12px;
-    padding: 12px 16px;
+    padding: 10px 14px;
+}}
+
+div[role="radiogroup"] {{
+    justify-content: flex-end;
+    align-items: stretch;
+    gap: clamp(14px, 3vw, 36px);
+    min-height: 44px;
+    padding: 0 4px;
+    background: transparent;
+    border: 0;
+}}
+div[role="radiogroup"] label {{
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 12px 2px 9px;
+    margin: 0;
+    background: transparent;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #E8EDF4;
+}}
+div[role="radiogroup"] label:hover {{
+    color: {NEON_GREEN};
+}}
+div[role="radiogroup"] label:has(input:checked) {{
+    border-bottom-color: {NEON_GREEN};
+    background: transparent;
+    color: {NEON_GREEN};
 }}
 
 .kpi-mini-label {{
@@ -694,6 +732,7 @@ section[data-testid="stFileUploaderDropzone"] {{
 @media (max-width: 900px) {{
     .kpi-strip {{
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
     }}
 }}
 </style>
@@ -732,27 +771,27 @@ def get_squad_stats(members: list[dict]) -> dict:
 
 
 def render_header(stats: dict) -> tuple[str, dict]:
-    """Render the Beach, Please! hero banner and live squad KPI strip."""
-    st.markdown(
-        """
-<div class="hero-shell">
-    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-        <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
-    </div>
-    <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div>
-</div>
-""",
-        unsafe_allow_html=True,
-    )
+    """Render the brand, section menu, and centered squad summary."""
+    with st.container(border=True):
+        brand_col, menu_col = st.columns([1.2, 4], vertical_alignment="center")
+        with brand_col:
+            st.markdown(
+                """<div class="hero-shell"><h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
+                <div class="brand-sub">BEACH, PLEASE! 2026</div></div>""",
+                unsafe_allow_html=True,
+            )
+        with menu_col:
+            st.radio(
+                "Squad sections",
+                ["Squad Meter", "Vibe Card", "Mystery Drops", "Memory Capsule"],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="active_section",
+            )
     festival = "BEACH, PLEASE! 2026"
     meta = FESTIVAL_META[festival]
 
     safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
-    tier_label = (
-        f"{meta['locked_price']} RON LOCKED"
-        if stats["paid_count"] >= 2
-        else f"{meta['wave_price']} RON STANDARD"
-    )
     st.markdown(
         f"""
 <div class="kpi-strip">
@@ -763,10 +802,6 @@ def render_header(stats: dict) -> tuple[str, dict]:
     <div class="kpi-mini">
         <div class="kpi-mini-label">Confirmed Roster</div>
         <div class="kpi-mini-val">{stats['paid_count']} / 6 Paid <span style="color:{TEXT_MUTED}; font-size:0.85rem; font-weight:500;">({stats['reserved_count']} pending)</span></div>
-    </div>
-    <div class="kpi-mini">
-        <div class="kpi-mini-label">Active Ticket Rate</div>
-        <div class="kpi-mini-val" style="color:{NEON_YELLOW};">{tier_label}</div>
     </div>
     <div class="kpi-mini">
         <div class="kpi-mini-label">Perks &amp; Drops</div>
@@ -872,10 +907,13 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             is_paid = member["paid"]
             accent = NEON_GREEN if is_paid else NEON_YELLOW
             initials = "".join(part[0] for part in member["name"].split()[:2]).upper()
+            current_ticket_price = (
+                meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
+            )
             status_html = (
                 f"<span class='badge green-badge'>PAID · {meta['locked_price']} RON</span>"
                 if is_paid
-                else "<span class='badge yellow-badge'>RESERVED · 47:59:12 LEFT</span>"
+                else f"<span class='badge yellow-badge'>RESERVED · {current_ticket_price} RON · 47:59:12 LEFT</span>"
             )
             chips_html = "".join(
                 f"<span class='artist-chip'>{html.escape(artist)}</span>"
@@ -1435,82 +1473,17 @@ def main() -> None:
     init_state()
     inject_custom_css()
 
-    # Simple entry flow: visitors can join with the demo ticket or open the
-    # existing squad dashboard directly.
-    if st.session_state.entry_view != "squad":
-        st.markdown(
-            """<div class="hero-shell"><h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
-            <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div></div>""",
-            unsafe_allow_html=True,
-        )
-        if st.session_state.entry_view == "welcome":
-            st.markdown("## How do you want to get started?")
-            st.caption("Join your friends with a ticket code, or jump straight into your squad.")
-            left, right = st.columns(2, gap="large")
-            with left:
-                if st.button("Join a squad", type="primary", use_container_width=True):
-                    st.session_state.entry_view = "ticket"
-                    st.rerun()
-            with right:
-                if st.button("See my squad", use_container_width=True):
-                    st.session_state.entry_view = "squad"
-                    st.rerun()
-        elif st.session_state.entry_view == "ticket":
-            st.markdown("## Enter your ticket")
-            st.caption("Demo ticket code: `TICKET-0000`")
-            with st.form("ticket_form"):
-                ticket = st.text_input("Ticket code", placeholder="TICKET-0000")
-                submitted = st.form_submit_button("Verify ticket", type="primary")
-            if submitted:
-                if ticket.strip().upper() == DEMO_TICKET_CODE:
-                    st.session_state.ticket_verified = True
-                    st.session_state.entry_view = "artists"
-                    st.rerun()
-                else:
-                    st.error("Ticket not recognized. For this demo, enter TICKET-0000.")
-            if st.button("Back"):
-                st.session_state.entry_view = "welcome"
-                st.rerun()
-        elif st.session_state.entry_view == "artists":
-            st.markdown("## Pick your favorite artists")
-            with st.form("artist_form"):
-                member_name = st.text_input("Your name", placeholder="e.g. Alex")
-                favorites = st.multiselect("Choose up to 3 artists", ARTISTS_POOL, max_selections=3)
-                joined = st.form_submit_button("Join the squad", type="primary")
-            if joined:
-                if not member_name.strip():
-                    st.error("Add your name to join the squad.")
-                elif not favorites:
-                    st.error("Choose at least one favorite artist.")
-                else:
-                    st.session_state.members.append({"name": member_name.strip(), "paid": True, "artists": favorites})
-                    st.session_state.ticket_verified = False
-                    st.session_state.entry_view = "squad"
-                    st.rerun()
-            if st.button("Back to ticket"):
-                st.session_state.entry_view = "ticket"
-                st.rerun()
-        return
-
     stats = get_squad_stats(st.session_state.members)
     festival, meta = render_header(stats)
 
-    tabs = st.tabs(
-        [
-            "1. Squad Meter & Split-Lock",
-            "2. Vibe Card (Wrapped)",
-            "3. Mystery Drops",
-            "4. Memory Capsule",
-        ]
-    )
-
-    with tabs[0]:
+    active_section = st.session_state.active_section
+    if active_section == "Squad Meter":
         render_squad_meter_tab(stats, meta)
-    with tabs[1]:
+    elif active_section == "Vibe Card":
         render_vibe_card_tab(festival, meta, stats)
-    with tabs[2]:
+    elif active_section == "Mystery Drops":
         render_mystery_drops_tab(stats)
-    with tabs[3]:
+    else:
         render_memory_capsule_tab(stats)
 
 
