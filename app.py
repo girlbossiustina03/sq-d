@@ -62,6 +62,10 @@ def init_state() -> None:
     """Initialize session state defaults for the SQ△D demo."""
     if "squad_name" not in st.session_state:
         st.session_state.squad_name = "COSTINESTI BOYZ"
+    if "last_squad_name" not in st.session_state:
+        st.session_state.last_squad_name = st.session_state.squad_name
+    if "squad_just_renamed" not in st.session_state:
+        st.session_state.squad_just_renamed = False
     if "members" not in st.session_state:
         st.session_state.members = [dict(m, artists=list(m["artists"])) for m in DEFAULT_MEMBERS]
     if "capsule_unlocked" not in st.session_state:
@@ -72,6 +76,19 @@ def init_state() -> None:
         st.session_state.revealed_drop = None
     if "open_tiers" not in st.session_state:
         st.session_state.open_tiers = set()
+
+
+def on_squad_name_change() -> None:
+    """Normalize the squad name on Enter/commit and flag recent renames."""
+    cleaned = st.session_state.squad_name.strip()
+    st.session_state.squad_name = cleaned
+    if cleaned and cleaned != st.session_state.get("last_squad_name", ""):
+        st.session_state.squad_just_renamed = True
+        st.session_state.last_squad_name = cleaned
+    else:
+        st.session_state.squad_just_renamed = False
+        if not cleaned:
+            st.session_state.last_squad_name = ""
 
 
 def inject_custom_css() -> None:
@@ -549,27 +566,125 @@ div.stButton > button[kind="secondary"]:hover {{
 
 /* Inputs & Selectbox */
 div[data-testid="stWidgetLabel"] p {{
-    color: #CBD5E1 !important;
+    color: #E2E8F0 !important;
+    font-family: 'Space Grotesk', sans-serif !important;
+    font-weight: 700 !important;
+    font-size: 0.92rem !important;
+    letter-spacing: 0.02em !important;
 }}
 
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"],
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div {{
     background-color: {SURFACE_1} !important;
-    border-color: {BORDER_SUBTLE} !important;
-    border-radius: 10px !important;
+    border: 1.5px solid {BORDER_SUBTLE} !important;
+    border-radius: 12px !important;
     color: #F8FAFC !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
 }}
 
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:hover {{
+    border-color: rgba(71, 250, 47, 0.58) !important;
+    background-color: #0F141C !important;
+}}
+
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:focus-within,
 div[data-baseweb="input"] > div:focus-within {{
     border-color: {NEON_GREEN} !important;
-    box-shadow: 0 0 0 1px rgba(71, 250, 47, 0.35) !important;
+    background-color: #0F151D !important;
+    box-shadow: 0 0 0 2px rgba(71, 250, 47, 0.24), 0 0 20px rgba(71, 250, 47, 0.14) !important;
 }}
 
+/* Turn text input red ONLY when there is nothing inside the box */
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown) {{
+    border-color: #EF4444 !important;
+    background-color: rgba(239, 68, 68, 0.08) !important;
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.24) !important;
+}}
+
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown):hover {{
+    border-color: #F87171 !important;
+    background-color: rgba(239, 68, 68, 0.11) !important;
+}}
+
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown):focus-within {{
+    border-color: #EF4444 !important;
+    background-color: rgba(239, 68, 68, 0.11) !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28), 0 0 18px rgba(239, 68, 68, 0.16) !important;
+}}
+
+div[data-testid="stTextInput"] input[data-testid="stTextInputField"],
 div[data-baseweb="input"] input {{
     color: #F8FAFC !important;
     caret-color: {NEON_GREEN} !important;
     font-family: 'Space Grotesk', sans-serif !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
+    font-size: 1.02rem !important;
+    letter-spacing: 0.02em !important;
+}}
+
+div[data-testid="stTextInput"] input[data-testid="stTextInputField"]:placeholder-shown {{
+    caret-color: #EF4444 !important;
+}}
+
+div[data-testid="stTextInput"] input[data-testid="stTextInputField"]::placeholder {{
+    color: #64748B !important;
+    font-weight: 500 !important;
+}}
+
+div[data-testid="stTextInput"] [data-testid="stTextInputIcon"] {{
+    color: {NEON_GREEN} !important;
+    transition: color 0.2s ease !important;
+}}
+
+div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown) [data-testid="stTextInputIcon"] {{
+    color: #EF4444 !important;
+}}
+
+div[data-testid="stTextInput"] [data-testid="InputInstructions"] {{
+    color: {TEXT_MUTED} !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.70rem !important;
+}}
+
+div[data-testid="stTextInput"] [data-testid="InputInstructions"] span {{
+    color: {TEXT_MUTED} !important;
+    animation: none !important;
+}}
+
+@keyframes squadRenamePulse {{
+    0% {{ box-shadow: 0 0 0 0 rgba(71, 250, 47, 0.45); }}
+    100% {{ box-shadow: 0 0 0 10px rgba(71, 250, 47, 0); }}
+}}
+
+.squad-name-status {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(15, 19, 26, 0.85);
+    border: 1px solid {BORDER_SUBTLE};
+    border-radius: 10px;
+    padding: 7px 12px;
+    margin: -4px 0 10px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: {TEXT_MUTED};
+    transition: all 0.2s ease;
+}}
+
+.squad-name-status-updated {{
+    border-color: rgba(71, 250, 47, 0.55);
+    background: rgba(71, 250, 47, 0.10);
+    color: {NEON_GREEN};
+    animation: squadRenamePulse 0.8s ease-out;
+}}
+
+.squad-name-status-empty {{
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.10);
+    color: #FCA5A5;
 }}
 
 /* File uploader */
@@ -653,7 +768,7 @@ def render_header(stats: dict) -> tuple[str, dict]:
             unsafe_allow_html=True,
         )
 
-    safe_squad = html.escape(st.session_state.squad_name.upper() or "UNNAMED SQUAD")
+    safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
     tier_label = (
         f"{meta['locked_price']} RON LOCKED"
         if stats["paid_count"] >= 2
@@ -696,11 +811,43 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 
     with c1:
         st.text_input(
-            "Squad Name",
+            "Your Squad Name",
             key="squad_name",
             max_chars=28,
-            placeholder="Enter your squad name...",
+            icon=":material/edit:",
+            placeholder="Type your squad name and press Enter...",
+            on_change=on_squad_name_change,
         )
+        current_squad = st.session_state.squad_name.strip()
+        just_renamed = st.session_state.squad_just_renamed
+        st.session_state.squad_just_renamed = False
+
+        if not current_squad:
+            st.markdown(
+                "<div class='squad-name-status squad-name-status-empty'>"
+                "<span>⚠ Squad name is empty — type a name and press Enter</span>"
+                "<span>0 / 28</span>"
+                "</div>",
+                unsafe_allow_html=True,
+            )
+        elif just_renamed:
+            safe_current = html.escape(current_squad.upper())
+            st.markdown(
+                f"<div class='squad-name-status squad-name-status-updated'>"
+                f"<span>✓ Squad renamed to <b>{safe_current}</b></span>"
+                f"<span>{len(current_squad)} / 28</span>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
+        else:
+            safe_current = html.escape(current_squad.upper())
+            st.markdown(
+                f"<div class='squad-name-status'>"
+                f"<span>● Active: <b style='color:{NEON_GREEN};'>{safe_current}</b> · Press Enter to rename</span>"
+                f"<span>{len(current_squad)} / 28</span>"
+                f"</div>",
+                unsafe_allow_html=True,
+            )
 
         st.markdown(
             f"<div style='font-family:JetBrains Mono,monospace; font-size:0.75rem; color:{TEXT_MUTED}; "
@@ -920,8 +1067,8 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists."
     )
 
-    safe_squad = html.escape(st.session_state.squad_name.upper() or "UNNAMED SQUAD")
-    slug = st.session_state.squad_name.lower().strip().replace(" ", "-") or "squad"
+    safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
+    slug = st.session_state.squad_name.strip().lower().replace(" ", "-") or "squad"
     top_artist = stats["top_artist"]
     compat_score = stats["compat_score"]
 
@@ -1145,7 +1292,7 @@ def render_memory_capsule_tab(stats: dict) -> None:
         )
 
     with c_cap2:
-        safe_squad = html.escape(st.session_state.squad_name.upper() or "YOUR SQUAD")
+        safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "YOUR SQUAD")
         top_artist = html.escape(stats["top_artist"])
 
         if st.session_state.capsule_unlocked:
