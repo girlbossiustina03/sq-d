@@ -566,7 +566,7 @@ def install_localization_wrappers() -> None:
 
 
 def init_state() -> None:
-    """Initialize session state defaults for the SQ△D demo."""
+    """Initialize session state defaults for the SQ▲D! demo."""
     if "squad_name" not in st.session_state:
         st.session_state.squad_name = "COSTINESTI BOYZ"
     if "last_squad_name" not in st.session_state:
@@ -674,7 +674,7 @@ def inject_custom_css() -> None:
     st.markdown(
         f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&family=Outfit:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Permanent+Marker&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&family=Outfit:wght@500;600;700&display=swap');
 
 :root {{
     --accent-color: {ACCENT_COLOR};
@@ -802,9 +802,39 @@ h1, h2, h3, h4 {{
     margin: 0;
 }}
 
-.brand-delta {{
-    color: {NEON_YELLOW};
-    text-shadow: 0 0 16px rgba(250, 213, 47, 0.55);
+.sqd-logo {{
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.04em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+}}
+.sqd-logo .bl {{
+    position: relative;
+    z-index: 2;
+    color: #FFFFFF;
+    font-weight: 900;
+    font-style: italic;
+    -webkit-text-stroke: 0.055em #000000;
+    paint-order: stroke fill;
+}}
+.sqd-logo .bl-sq {{ margin-right: -0.22em; }}
+.sqd-logo .bl-d {{ margin-left: -0.22em; }}
+.sqd-logo .brand-delta {{
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+    flex: none;
+    height: 1.55em;
+    width: 1.75em;
+    background: #FACC15;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 0 0.2em rgba(250, 204, 21, 0.5));
+    font-size: 0;
+    text-shadow: none;
 }}
 
 .bp-brand-tag {{
@@ -2157,14 +2187,30 @@ def get_squad_stats(members: list[dict]) -> dict:
     }
 
 
+def brand_logo(height: int = 28) -> str:
+    """Single reusable SQ▲D! logo as a pure inline SVG (scales via height)."""
+    width = round(height * 1.85)
+    return (
+        f'<svg class="sqd-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" '
+        f'height="{height}" width="{width}" role="img" aria-label="SQ▲D!" '
+        f'style="display:inline-block;vertical-align:middle;overflow:visible;">'
+        '<polygon points="50,14 134,14 92,86" fill="#FFEA00"/>'
+        '<g font-family="\'Permanent Marker\', cursive" font-weight="900" '
+        'font-size="64" fill="#FFFFFF" stroke="#000000" stroke-width="5" paint-order="stroke fill" '
+        'stroke-linejoin="round">'
+        '<text x="8" y="76" transform="skewX(-6) scale(0.96 1)">SQ</text>'
+        '<text x="108" y="76" transform="skewX(-6) scale(0.96 1)">D!</text></g></svg>'
+    )
+
+
 def render_header(stats: dict) -> tuple[str, dict]:
     """Render the Beach, Please!-style pill top bar and centered squad summary."""
     with st.container(key="bp_topbar"):
         brand_col, menu_col, controls_col = st.columns([1.25, 3.0, 1.8], vertical_alignment="center")
         with brand_col:
             st.markdown(
-                """<div class="bp-brand">
-                    <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
+                f"""<div class="bp-brand">
+                    <span class="bp-brand-mark">{brand_logo(40)}</span>
                     <span class="bp-brand-tag">BEACH, PLEASE! 2027</span>
                 </div>""",
                 unsafe_allow_html=True,
@@ -2725,7 +2771,7 @@ document.getElementById('ig').onclick = async () => {{
 
 
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
-    """Render Tab 2: Shareable SQ△D Wrapped card and artist overlap analytics."""
+    """Render Tab 2: Shareable SQ▲D! Wrapped card and artist overlap analytics."""
     st.markdown("### Squad Vibe Card (Shareable Story)")
     st.caption(
         "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists."
@@ -2745,7 +2791,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         <span>{html.escape(festival)}</span>
         <span>PASS #2027</span>
     </div>
-    <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">SQ<span style="color:{NEON_YELLOW};">△</span>D WRAPPED</h1>
+    <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">{brand_logo(44)} WRAPPED</h1>
     <div style="background:{ACCENT_COLOR}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
         {safe_squad}
     </div>
@@ -3453,8 +3499,8 @@ def render_entry_flow() -> None:
         brand_col, spacer_col, controls_col = st.columns([1.5, 2, 1.5], vertical_alignment="center")
         with brand_col:
             st.markdown(
-                """<div class="bp-brand">
-                    <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
+                f"""<div class="bp-brand">
+                    <span class="bp-brand-mark">{brand_logo(40)}</span>
                     <span class="bp-brand-tag">BEACH, PLEASE! 2027</span>
                 </div>""",
                 unsafe_allow_html=True,
@@ -3475,8 +3521,8 @@ def render_entry_flow() -> None:
                 st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
 
     st.markdown(
-        """<div class="hero-shell" style="max-width:760px; margin:14px auto 12px auto;">
-            <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
+        f"""<div class="hero-shell" style="max-width:760px; margin:14px auto 12px auto;">
+            <h1 class="brand-wordmark">{brand_logo(108)}</h1>
             <div class="brand-sub">Your Beach, Please! 2027 squad starts here</div>
         </div>""",
         unsafe_allow_html=True,
@@ -3771,7 +3817,7 @@ def end_session() -> None:
 
 
 def main() -> None:
-    """Entry point for the SQ△D Streamlit application."""
+    """Entry point for the SQ▲D! Streamlit application."""
     install_localization_wrappers()
     init_state()
     invite_token = st.query_params.get("invite")
