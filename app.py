@@ -1,3 +1,4 @@
+
 import html
 import random
 import re
@@ -12,8 +13,9 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-NEON_GREEN = "#47FA2F"
+ACCENT_COLOR = "#F000D4"
 NEON_YELLOW = "#FAD52F"
+PERK_GOLD = "#B89A45"
 PURE_BLACK = "#050608"
 SURFACE_1 = "#0C0F14"
 SURFACE_2 = "#131820"
@@ -27,7 +29,7 @@ FESTIVAL_META = {
         "wave_price": 799,
         "locked_price": 649,
         "vibe": "RAGE & COASTAL TRAP",
-        "accent": NEON_GREEN,
+        "accent": ACCENT_COLOR,
     },
 }
 
@@ -291,7 +293,7 @@ def inject_custom_css() -> None:
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
 
 :root {{
-    --neon-green: {NEON_GREEN};
+    --accent-color: {ACCENT_COLOR};
     --neon-yellow: {NEON_YELLOW};
     --bg-void: {PURE_BLACK};
     --surface-1: {SURFACE_1};
@@ -303,7 +305,7 @@ def inject_custom_css() -> None:
 /* App Shell & Atmosphere */
 .stApp {{
     background:
-        radial-gradient(circle at 12% 8%, rgba(71, 250, 47, 0.11), transparent 34%),
+        radial-gradient(circle at 12% 8%, rgba(240, 0, 212, 0.11), transparent 34%),
         radial-gradient(circle at 88% 92%, rgba(250, 213, 47, 0.11), transparent 34%),
         linear-gradient(180deg, #050608 0%, #090C10 100%);
     background-attachment: fixed;
@@ -359,8 +361,20 @@ h1, h2, h3, h4 {{
 .bp-brand {{
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     white-space: nowrap;
+    transform: translateY(5px);
+}}
+
+.st-key-bp_topbar [data-testid="stColumn"]:first-child [data-testid="stVerticalBlock"] {{
+    align-items: center !important;
+}}
+
+.st-key-bp_topbar [data-testid="stColumn"]:first-child [data-testid="stElementContainer"] {{
+    display: flex !important;
+    justify-content: center !important;
+    width: 100% !important;
 }}
 
 .bp-brand-mark {{
@@ -446,10 +460,10 @@ h1, h2, h3, h4 {{
     font-weight: 800 !important;
     letter-spacing: 0.05em !important;
     text-transform: uppercase !important;
-    background: {NEON_GREEN} !important;
+    background: {ACCENT_COLOR} !important;
     color: #050608 !important;
     border: none !important;
-    box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(71, 250, 47, 0.75) !important;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(240, 0, 212, 0.75) !important;
 }}
 
 .st-key-bp_topbar div.stButton > button:hover {{
@@ -463,9 +477,10 @@ h1, h2, h3, h4 {{
     background: transparent;
     border: 0;
     border-radius: 0;
-    padding: 4px 8px;
+    padding: 10px 8px 4px;
     box-shadow: none;
-    margin: 0;
+    margin: 12px auto 16px;
+    text-align: center;
 }}
 
 .brand-wordmark {{
@@ -491,9 +506,9 @@ h1, h2, h3, h4 {{
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: rgba(71, 250, 47, 0.12);
-    border: 1px solid rgba(71, 250, 47, 0.45);
-    color: {NEON_GREEN};
+    background: rgba(240, 0, 212, 0.12);
+    border: 1px solid rgba(240, 0, 212, 0.45);
+    color: {ACCENT_COLOR};
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
     font-weight: 700;
@@ -507,8 +522,8 @@ h1, h2, h3, h4 {{
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: {NEON_GREEN};
-    box-shadow: 0 0 8px {NEON_GREEN};
+    background: {ACCENT_COLOR};
+    box-shadow: 0 0 8px {ACCENT_COLOR};
     display: inline-block;
 }}
 
@@ -527,6 +542,15 @@ h1, h2, h3, h4 {{
     border: 1px solid {BORDER_SUBTLE};
     border-radius: 12px;
     padding: 10px 14px;
+}}
+
+.kpi-mini:nth-child(3) {{
+    background: rgba(184, 154, 69, 0.14);
+    border-color: rgba(184, 154, 69, 0.52);
+}}
+
+.kpi-mini:nth-child(3) .kpi-mini-label {{
+    color: #D8C27E;
 }}
 
 .st-key-bp_topbar div[role="radiogroup"] {{
@@ -579,9 +603,9 @@ h1, h2, h3, h4 {{
 }}
 .st-key-bp_topbar div[role="radiogroup"] label:has(input:checked),
 .st-key-bp_topbar div[role="radiogroup"] label[data-selected="true"] {{
-    color: {NEON_GREEN};
-    background: rgba(71, 250, 47, 0.14);
-    box-shadow: inset 0 0 0 1px rgba(71, 250, 47, 0.35);
+    color: {ACCENT_COLOR};
+    background: rgba(240, 0, 212, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(240, 0, 212, 0.35);
 }}
 
 .kpi-mini-label {{
@@ -612,13 +636,13 @@ h1, h2, h3, h4 {{
 }}
 
 .squad-card-neon {{
-    border-color: rgba(71, 250, 47, 0.55);
-    box-shadow: 0 0 28px rgba(71, 250, 47, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
+    border-color: rgba(240, 0, 212, 0.55);
+    box-shadow: 0 0 28px rgba(240, 0, 212, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
 }}
 
 .squad-card-gold {{
-    border-color: rgba(250, 213, 47, 0.55);
-    box-shadow: 0 0 28px rgba(250, 213, 47, 0.10), 0 8px 28px rgba(0, 0, 0, 0.45);
+    border-color: rgba(184, 154, 69, 0.62);
+    box-shadow: 0 0 28px rgba(184, 154, 69, 0.12), 0 8px 28px rgba(0, 0, 0, 0.45);
 }}
 
 .badge {{
@@ -633,7 +657,7 @@ h1, h2, h3, h4 {{
 }}
 
 .green-badge {{
-    background-color: {NEON_GREEN};
+    background-color: {ACCENT_COLOR};
     color: #050608;
 }}
 
@@ -702,9 +726,9 @@ h1, h2, h3, h4 {{
 }}
 
 .meter-slot-paid {{
-    background: linear-gradient(90deg, {NEON_GREEN}, #7BFF68);
-    border-color: {NEON_GREEN};
-    box-shadow: 0 0 12px rgba(71, 250, 47, 0.45);
+    background: linear-gradient(90deg, {ACCENT_COLOR}, #F000D4);
+    border-color: {ACCENT_COLOR};
+    box-shadow: 0 0 12px rgba(240, 0, 212, 0.45);
 }}
 
 .meter-slot-reserved {{
@@ -722,8 +746,8 @@ h1, h2, h3, h4 {{
 }}
 
 .tier-connector-unlocked {{
-    background: linear-gradient(180deg, {NEON_GREEN}, rgba(71, 250, 47, 0.45));
-    box-shadow: 0 0 10px rgba(71, 250, 47, 0.45);
+    background: linear-gradient(180deg, {ACCENT_COLOR}, rgba(240, 0, 212, 0.45));
+    box-shadow: 0 0 10px rgba(240, 0, 212, 0.45);
 }}
 
 .tier-detail-card {{
@@ -735,9 +759,9 @@ h1, h2, h3, h4 {{
 }}
 
 .tier-detail-card-unlocked {{
-    border-color: rgba(71, 250, 47, 0.55);
-    background: linear-gradient(90deg, rgba(71, 250, 47, 0.10), rgba(15, 19, 26, 0.96));
-    box-shadow: 0 0 18px rgba(71, 250, 47, 0.08);
+    border-color: rgba(240, 0, 212, 0.55);
+    background: linear-gradient(90deg, rgba(240, 0, 212, 0.10), rgba(15, 19, 26, 0.96));
+    box-shadow: 0 0 18px rgba(240, 0, 212, 0.08);
 }}
 
 .tier-summary-box {{
@@ -750,9 +774,9 @@ h1, h2, h3, h4 {{
 
 .tier-chip-unlocked {{
     display: inline-block;
-    background: rgba(71, 250, 47, 0.14);
-    border: 1px solid rgba(71, 250, 47, 0.5);
-    color: {NEON_GREEN};
+    background: rgba(240, 0, 212, 0.14);
+    border: 1px solid rgba(240, 0, 212, 0.5);
+    color: {ACCENT_COLOR};
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
     font-weight: 700;
@@ -761,17 +785,49 @@ h1, h2, h3, h4 {{
     margin: 6px 6px 0 0;
 }}
 
+.roster-progress {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}}
+
+.roster-progress-ring {{
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+}}
+
+.roster-progress-ring > span {{
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: {SURFACE_1};
+    color: #F8FAFC;
+    font: 700 0.66rem 'JetBrains Mono', monospace;
+}}
+
+div[class*="st-key-tier_lock_"] button[kind="primary"] {{
+    background: {ACCENT_COLOR} !important;
+    border-color: {ACCENT_COLOR} !important;
+    color: #090A0C !important;
+}}
+
 /* Wrapped Story Poster */
 .wrapped-poster {{
     background:
         radial-gradient(circle at 80% 15%, rgba(250, 213, 47, 0.16), transparent 40%),
-        radial-gradient(circle at 15% 85%, rgba(71, 250, 47, 0.22), transparent 48%),
-        linear-gradient(155deg, #070A0E 0%, #0E1B12 52%, #070A0E 100%);
-    border: 2px solid {NEON_GREEN};
+        radial-gradient(circle at 15% 85%, rgba(240, 0, 212, 0.22), transparent 48%),
+        linear-gradient(155deg, #070A0E 0%, #190D18 52%, #070A0E 100%);
+    border: 2px solid {ACCENT_COLOR};
     border-radius: 24px;
     padding: 28px 24px;
     text-align: center;
-    box-shadow: 0 0 42px rgba(71, 250, 47, 0.20), 0 16px 40px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 0 42px rgba(240, 0, 212, 0.20), 0 16px 40px rgba(0, 0, 0, 0.65);
     position: relative;
     overflow: hidden;
 }}
@@ -799,7 +855,7 @@ h1, h2, h3, h4 {{
     font-family: 'Space Grotesk', sans-serif;
     font-size: 2rem;
     font-weight: 800;
-    color: {NEON_GREEN};
+    color: {ACCENT_COLOR};
     line-height: 1.15;
     margin: 6px 0;
 }}
@@ -893,9 +949,9 @@ h1, h2, h3, h4 {{
 .stTabs [data-testid="stTab"][data-selected="true"],
 .stTabs [role="tab"][aria-selected="true"],
 .stTabs [aria-selected="true"] {{
-    background: rgba(71, 250, 47, 0.14) !important;
-    color: {NEON_GREEN} !important;
-    border: 1px solid rgba(71, 250, 47, 0.45) !important;
+    background: rgba(240, 0, 212, 0.14) !important;
+    color: {ACCENT_COLOR} !important;
+    border: 1px solid rgba(240, 0, 212, 0.45) !important;
 }}
 
 .stTabs .react-aria-SelectionIndicator,
@@ -907,7 +963,7 @@ h1, h2, h3, h4 {{
 /* Buttons */
 div.stButton > button,
 div[data-testid="stFormSubmitButton"] > button {{
-    background: linear-gradient(135deg, {NEON_GREEN} 0%, #34D81F 100%);
+    background: linear-gradient(135deg, {ACCENT_COLOR} 0%, #F000D4 100%);
     color: #050608;
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
@@ -917,7 +973,7 @@ div[data-testid="stFormSubmitButton"] > button {{
     padding: 0.58rem 1.05rem;
     width: 100%;
     transition: all 0.18s ease;
-    box-shadow: 0 4px 14px rgba(71, 250, 47, 0.22);
+    box-shadow: 0 4px 14px rgba(240, 0, 212, 0.22);
 }}
 
 div.stButton > button:hover,
@@ -936,9 +992,9 @@ div.stButton > button[kind="secondary"] {{
 }}
 
 div.stButton > button[kind="secondary"]:hover {{
-    border-color: {NEON_GREEN};
-    color: {NEON_GREEN};
-    background: rgba(71, 250, 47, 0.08);
+    border-color: {ACCENT_COLOR};
+    color: {ACCENT_COLOR};
+    background: rgba(240, 0, 212, 0.08);
 }}
 div[class*="st-key-tier_lock_"] button:disabled {{
     color: #FFFFFF !important;
@@ -966,15 +1022,15 @@ div[data-baseweb="select"] > div {{
 }}
 
 div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:hover {{
-    border-color: rgba(71, 250, 47, 0.58) !important;
+    border-color: rgba(240, 0, 212, 0.58) !important;
     background-color: #0F141C !important;
 }}
 
 div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:focus-within,
 div[data-baseweb="input"] > div:focus-within {{
-    border-color: {NEON_GREEN} !important;
+    border-color: {ACCENT_COLOR} !important;
     background-color: #0F151D !important;
-    box-shadow: 0 0 0 2px rgba(71, 250, 47, 0.24), 0 0 20px rgba(71, 250, 47, 0.14) !important;
+    box-shadow: 0 0 0 2px rgba(240, 0, 212, 0.24), 0 0 20px rgba(240, 0, 212, 0.14) !important;
 }}
 
 /* Turn text input red ONLY when there is nothing inside the box */
@@ -998,7 +1054,7 @@ div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(inp
 div[data-testid="stTextInput"] input[data-testid="stTextInputField"],
 div[data-baseweb="input"] input {{
     color: #F8FAFC !important;
-    caret-color: {NEON_GREEN} !important;
+    caret-color: {ACCENT_COLOR} !important;
     font-family: 'Space Grotesk', sans-serif !important;
     font-weight: 700 !important;
     font-size: 1.02rem !important;
@@ -1015,7 +1071,7 @@ div[data-testid="stTextInput"] input[data-testid="stTextInputField"]::placeholde
 }}
 
 div[data-testid="stTextInput"] [data-testid="stTextInputIcon"] {{
-    color: {NEON_GREEN} !important;
+    color: {ACCENT_COLOR} !important;
     transition: color 0.2s ease !important;
 }}
 
@@ -1039,8 +1095,8 @@ div[data-testid="stTextInput"] [data-testid="InputInstructions"] span {{
 }}
 
 @keyframes squadRenamePulse {{
-    0% {{ box-shadow: 0 0 0 0 rgba(71, 250, 47, 0.45); }}
-    100% {{ box-shadow: 0 0 0 10px rgba(71, 250, 47, 0); }}
+    0% {{ box-shadow: 0 0 0 0 rgba(240, 0, 212, 0.45); }}
+    100% {{ box-shadow: 0 0 0 10px rgba(240, 0, 212, 0); }}
 }}
 
 .squad-name-status {{
@@ -1061,9 +1117,9 @@ div[data-testid="stTextInput"] [data-testid="InputInstructions"] span {{
 }}
 
 .squad-name-status-updated {{
-    border-color: rgba(71, 250, 47, 0.55);
-    background: rgba(71, 250, 47, 0.10);
-    color: {NEON_GREEN};
+    border-color: rgba(240, 0, 212, 0.55);
+    background: rgba(240, 0, 212, 0.10);
+    color: {ACCENT_COLOR};
     animation: squadRenamePulse 0.8s ease-out;
 }}
 
@@ -1076,7 +1132,7 @@ div[data-testid="stTextInput"] [data-testid="InputInstructions"] span {{
 /* File uploader */
 section[data-testid="stFileUploaderDropzone"] {{
     background-color: {SURFACE_1};
-    border: 1px dashed rgba(71, 250, 47, 0.45);
+    border: 1px dashed rgba(240, 0, 212, 0.45);
     border-radius: 14px;
 }}
 
@@ -1131,7 +1187,7 @@ def get_squad_stats(members: list[dict]) -> dict:
 def render_header(stats: dict) -> tuple[str, dict]:
     """Render the Beach, Please!-style pill top bar and centered squad summary."""
     with st.container(key="bp_topbar"):
-        brand_col, menu_col, language_col, action_col = st.columns([1.25, 3.0, 0.75, 1.05], vertical_alignment="center")
+        brand_col, menu_col, controls_col = st.columns([1.25, 3.0, 1.8], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
@@ -1148,12 +1204,14 @@ def render_header(stats: dict) -> tuple[str, dict]:
                 label_visibility="collapsed",
                 key="active_section",
             )
-        with language_col:
-            st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
-        with action_col:
-            if st.button("Login", key="topbar_login_btn"):
-                st.session_state.entry_view = "welcome"
-                st.rerun()
+        with controls_col:
+            action_col, language_col = st.columns([1.05, 0.95], gap="small", vertical_alignment="center")
+            with action_col:
+                if st.button("Login", key="topbar_login_btn"):
+                    st.session_state.entry_view = "welcome"
+                    st.rerun()
+            with language_col:
+                st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
     festival = "BEACH, PLEASE! 2027"
     meta = FESTIVAL_META[festival]
 
@@ -1163,11 +1221,14 @@ def render_header(stats: dict) -> tuple[str, dict]:
 <div class="kpi-strip">
     <div class="kpi-mini">
         <div class="kpi-mini-label">Active Squad</div>
-        <div class="kpi-mini-val" style="color:{NEON_GREEN};">{safe_squad}</div>
+        <div class="kpi-mini-val" style="color:{ACCENT_COLOR};">{safe_squad}</div>
     </div>
     <div class="kpi-mini">
         <div class="kpi-mini-label">Confirmed Roster</div>
-        <div class="kpi-mini-val">{stats['paid_count']} / 6 Paid <span style="color:{TEXT_MUTED}; font-size:0.85rem; font-weight:500;">({stats['reserved_count']} pending)</span></div>
+        <div class="roster-progress">
+            <div class="roster-progress-ring" style="background:conic-gradient({ACCENT_COLOR} {stats['paid_count'] / 6 * 100:.1f}%, #28303B 0);"><span>{stats['paid_count']}/6</span></div>
+            <div class="kpi-mini-val">Paid <span style="color:{TEXT_MUTED}; font-size:0.85rem; font-weight:500;">({stats['reserved_count']} pending)</span></div>
+        </div>
     </div>
     <div class="kpi-mini">
         <div class="kpi-mini-label">Perks &amp; Drops</div>
@@ -1226,7 +1287,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             safe_current = html.escape(current_squad.upper())
             st.markdown(
                 f"<div class='squad-name-status'>"
-                f"<span>● Active: <b style='color:{NEON_GREEN};'>{safe_current}</b> · Press Enter to rename</span>"
+                f"<span>● Active: <b style='color:{ACCENT_COLOR};'>{safe_current}</b> · Press Enter to rename</span>"
                 f"<span>{len(current_squad)} / 28</span>"
                 f"</div>",
                 unsafe_allow_html=True,
@@ -1272,7 +1333,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 
         for idx, member in enumerate(st.session_state.members):
             is_paid = member["paid"]
-            accent = NEON_GREEN if is_paid else NEON_YELLOW
+            accent = ACCENT_COLOR if is_paid else NEON_YELLOW
             member_number = str(idx + 1)
             current_ticket_price = (
                 meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
@@ -1356,7 +1417,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             savings_badge_html = (
                 ""
                 if deadlines
-                else f"<span style='font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN}; font-weight:700;'>SAVE {savings_per_ticket} RON / TICKET</span>"
+                else f"<span style='font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{ACCENT_COLOR}; font-weight:700;'>SAVE {savings_per_ticket} RON / TICKET</span>"
             )
 
             card_html = textwrap.dedent(
@@ -1366,7 +1427,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                         {timer_badge_html}
                         {savings_badge_html}
                     </div>
-                    <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{NEON_GREEN};">{paid_count} / 6</span> PAID</h2>
+                    <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{ACCENT_COLOR};">{paid_count} / 6</span> PAID</h2>
                     <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
                         {f"Reserved ticket price: <b>{meta['locked_price']} RON</b>." if reserved_count else f"Ticket price: <b>{meta['wave_price']} RON</b>. Add a friend to reserve a ticket for 48 hours."}
                     </p>
@@ -1511,7 +1572,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         <span>PASS #2027</span>
     </div>
     <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">SQ<span style="color:{NEON_YELLOW};">△</span>D WRAPPED</h1>
-    <div style="background:{NEON_GREEN}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
+    <div style="background:{ACCENT_COLOR}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
         {safe_squad}
     </div>
     <div class="wrapped-score">{compat_score}%</div>
@@ -1523,8 +1584,8 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     </div>
     <hr style="border:none; border-top:1px solid rgba(255,255,255,0.12); margin:16px 0;">
     <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SHARED HEADLINER</div>
-    <h3 style="margin:6px 0 16px 0; font-size:1.45rem; color:{NEON_GREEN} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
-    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(71,250,47,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN};">
+    <h3 style="margin:6px 0 16px 0; font-size:1.45rem; color:{ACCENT_COLOR} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
+    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(240,0,212,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{ACCENT_COLOR};">
         sqad.app/{html.escape(slug.replace('-', ''))}
     </div>
 </div>
@@ -1545,10 +1606,10 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
 <div style="margin-bottom:10px;">
     <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:4px;">
         <span style="font-weight:600; color:#F8FAFC;">{html.escape(artist)}</span>
-        <span style="font-family:JetBrains Mono,monospace; color:{NEON_GREEN}; font-size:0.78rem;">{count} member{'s' if count > 1 else ''}</span>
+        <span style="font-family:JetBrains Mono,monospace; color:{ACCENT_COLOR}; font-size:0.78rem;">{count} member{'s' if count > 1 else ''}</span>
     </div>
     <div style="height:8px; background:#1B222C; border-radius:999px; overflow:hidden;">
-        <div style="width:{pct}%; height:100%; background:linear-gradient(90deg, {NEON_GREEN}, {NEON_YELLOW}); border-radius:999px;"></div>
+        <div style="width:{pct}%; height:100%; background:linear-gradient(90deg, {ACCENT_COLOR}, {NEON_YELLOW}); border-radius:999px;"></div>
     </div>
 </div>
 """
@@ -1647,10 +1708,10 @@ def render_mystery_drops_tab(stats: dict) -> None:
         <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.08em;">
             {drop['tag']}
         </div>
-        <h3 style="margin:6px 0 8px 0; font-size:1.18rem;">{drop['title']}</h3>
+        <h3 style="margin:6px 0 8px 0; font-size:1.18rem; color:{ACCENT_COLOR if unlocked else '#F8FAFC'};">{drop['title']}</h3>
         <p style="color:#CBD5E1; font-size:0.90rem; line-height:1.5;">{drop['desc']}</p>
     </div>
-    <div style="font-family:JetBrains Mono,monospace; font-size:0.76rem; color:{NEON_GREEN if unlocked else TEXT_MUTED}; border-top:1px solid {BORDER_SUBTLE}; padding-top:10px;">
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.76rem; color:{ACCENT_COLOR if unlocked else TEXT_MUTED}; border-top:1px solid {BORDER_SUBTLE}; padding-top:10px;">
         {'● PASS READY TO CLAIM' if unlocked else f'○ {drop["req"] - paid_count} MORE MEMBER(S) NEEDED'}
     </div>
 </div>
@@ -1709,7 +1770,7 @@ def render_memory_capsule_tab(stats: dict) -> None:
     <div style="font-family:JetBrains Mono,monospace; font-size:0.74rem; color:{TEXT_MUTED};">VAULT TELEMETRY</div>
     <div style="display:flex; justify-content:space-between; margin-top:8px;">
         <span>Uploaded clips/photos</span>
-        <b style="color:{NEON_GREEN};">{upload_count} file(s)</b>
+        <b style="color:{ACCENT_COLOR};">{upload_count} file(s)</b>
     </div>
     <div style="display:flex; justify-content:space-between; margin-top:6px;">
         <span>Contributors</span>
@@ -1741,11 +1802,11 @@ def render_memory_capsule_tab(stats: dict) -> None:
         </div>
         <div style="background:#0B0E13; border:1px solid {BORDER_SUBTLE}; border-radius:10px; padding:12px;">
             <div style="font-family:JetBrains Mono,monospace; font-size:0.68rem; color:{TEXT_MUTED};">TOP SET</div>
-            <div style="font-size:1.05rem; font-weight:800; color:{NEON_GREEN}; margin-top:3px;">{top_artist}</div>
+            <div style="font-size:1.05rem; font-weight:800; color:{ACCENT_COLOR}; margin-top:3px;">{top_artist}</div>
         </div>
     </div>
-    <div style="background:rgba(71, 250, 47, 0.10); border:1px solid rgba(71, 250, 47, 0.45); border-radius:12px; padding:14px;">
-        <div style="font-weight:800; color:{NEON_GREEN}; font-size:0.98rem;">🔥 2027 EARLY RE-LOCK WINDOW OPEN</div>
+    <div style="background:rgba(240, 0, 212, 0.10); border:1px solid rgba(240, 0, 212, 0.45); border-radius:12px; padding:14px;">
+        <div style="font-weight:800; color:{ACCENT_COLOR}; font-size:0.98rem;">🔥 2027 EARLY RE-LOCK WINDOW OPEN</div>
         <div style="color:#E2E8F0; font-size:0.88rem; margin-top:4px;">
             Re-register your squad in the next <b>48 hours</b> to lock the lowest ticket tier of the year (<b>499 RON</b>).
         </div>
@@ -1801,7 +1862,7 @@ def render_organizer_roi_tab() -> None:
 
     st.write("")
     kpis = [
-        ("Viral Coefficient (K-Factor)", "1.42", "+42% organic squad growth", NEON_GREEN),
+        ("Viral Coefficient (K-Factor)", "1.42", "+42% organic squad growth", ACCENT_COLOR),
         (
             "Real Cost of Wristband Bonus",
             f"{real_cost_bonus:.0f} RON",
@@ -1812,7 +1873,7 @@ def render_organizer_roi_tab() -> None:
             "New Revenue / Referred Friend",
             f"{revenue_per_new_friend} RON",
             f"{ticket_price} ticket + {avg_bar_spend} bar spend",
-            NEON_GREEN,
+            ACCENT_COLOR,
         ),
         (
             "Squad Campaign ROI",
@@ -1848,7 +1909,7 @@ def render_organizer_roi_tab() -> None:
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
             <span class="badge green-badge">UNIT ECONOMICS PER REFERRED ATTENDEE</span>
-            <h3 style="margin:8px 0 4px 0;">Net Gain: <span style="color:{NEON_GREEN};">{net_gain_per_referral:,.0f} RON</span> per friend</h3>
+            <h3 style="margin:8px 0 4px 0;">Net Gain: <span style="color:{ACCENT_COLOR};">{net_gain_per_referral:,.0f} RON</span> per friend</h3>
         </div>
         <div style="font-family:JetBrains Mono,monospace; font-size:0.82rem; color:{TEXT_MUTED};">
             70% Margin on Wristband Credit · Zero Ad Spend CAC
@@ -1860,7 +1921,7 @@ def render_organizer_roi_tab() -> None:
             <b>{revenue_per_new_friend} RON</b>
         </div>
         <div style="height:12px; background:#1B222C; border-radius:999px; overflow:hidden; display:flex;">
-            <div style="width:{ticket_pct}%; background:{NEON_GREEN};"></div>
+            <div style="width:{ticket_pct}%; background:{ACCENT_COLOR};"></div>
             <div style="width:{bar_pct}%; background:{NEON_YELLOW};"></div>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin:12px 0 5px 0;">
@@ -1880,7 +1941,7 @@ def render_organizer_roi_tab() -> None:
 def render_entry_flow() -> None:
     """Render the login/entry flow shown on fresh page load or when opening Login."""
     with st.container(key="bp_topbar"):
-        brand_col, spacer_col, language_col, action_col = st.columns([1.35, 2.5, 0.75, 1.15], vertical_alignment="center")
+        brand_col, spacer_col, controls_col = st.columns([1.35, 2.5, 1.8], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
@@ -1894,12 +1955,14 @@ def render_entry_flow() -> None:
                 "<div style='text-align:center; font-family:Inter,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:rgba(255,255,255,0.58);'>Squad Access Portal</div>",
                 unsafe_allow_html=True,
             )
-        with language_col:
-            st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
-        with action_col:
-            if st.button("See my squad", key="topbar_skip_login_btn"):
-                st.session_state.entry_view = "squad"
-                st.rerun()
+        with controls_col:
+            action_col, language_col = st.columns([1.15, 0.95], gap="small", vertical_alignment="center")
+            with action_col:
+                if st.button("See my squad", key="topbar_skip_login_btn"):
+                    st.session_state.entry_view = "squad"
+                    st.rerun()
+            with language_col:
+                st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
 
     st.markdown(
         """<div class="hero-shell" style="max-width:760px; margin:14px auto 12px auto;">
@@ -2017,3 +2080,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
