@@ -48,6 +48,32 @@ ARTISTS_POOL = [
     "Nicole Cherry", "Noua Unspe", "Randi", "Rares", "Sickotoy", "Stefania",
     "The Motans", "Vescan",
 ]
+ARTIST_IMAGES = {
+    "Adi": "https://globalrecords.com/wp-content/uploads/2023/08/Adi-2.jpg",
+    "Alina Eremia": "https://globalrecords.com/wp-content/uploads/2023/08/1.jpg",
+    "Ami": "https://globalrecords.com/wp-content/uploads/2020/06/Ami-1.jpg",
+    "Andrei Banuta": "https://globalrecords.com/wp-content/uploads/2024/04/resize-andrei-banuta.jpg",
+    "Antonia": "https://globalrecords.com/wp-content/uploads/2023/08/3-2.jpg",
+    "Carla's Dreams": "https://globalrecords.com/wp-content/uploads/2020/06/Carlas-Dreams-1.jpg",
+    "Dayana": "https://globalrecords.com/wp-content/uploads/2023/08/dayana-3.jpg",
+    "DJ Projects": "https://globalrecords.com/wp-content/uploads/2020/06/DJ-Project-1.jpg",
+    "Erika Isaac": "https://globalrecords.com/wp-content/uploads/2023/08/Erika-1.jpg",
+    "Eva Timush": "https://globalrecords.com/wp-content/uploads/2023/07/5.jpg",
+    "Holy Molly": "https://globalrecords.com/wp-content/uploads/2021/10/holy-molly-main-image.jpg",
+    "Inna": "https://globalrecords.com/wp-content/uploads/2023/08/Via0006-scaled.jpg",
+    "Irina Rimes": "https://globalrecords.com/wp-content/uploads/2021/10/irina-rimes-main-image.jpg",
+    "Killa Fonic": "https://globalrecords.com/wp-content/uploads/2021/10/killa-fonic-main-image.jpg",
+    "Minelli": "https://globalrecords.com/wp-content/uploads/2023/08/minelli-1.jpg",
+    "Ema": "https://globalrecords.com/wp-content/uploads/2021/10/emaa-main-image.jpg",
+    "Nicole Cherry": "https://globalrecords.com/wp-content/uploads/2022/02/main-image1.jpg",
+    "Noua Unspe": "https://globalrecords.com/wp-content/uploads/2024/04/911-4.jpg",
+    "Randi": "https://globalrecords.com/wp-content/uploads/2022/07/main-image1-1.jpg",
+    "Rares": "https://globalrecords.com/wp-content/uploads/2023/08/Rares-1.jpg",
+    "Sickotoy": "https://globalrecords.com/wp-content/uploads/2021/10/sickotoy-main-image.jpg",
+    "Stefania": "https://globalrecords.com/wp-content/uploads/2024/04/OUR-ARTIST-.jpeg",
+    "The Motans": "https://globalrecords.com/wp-content/uploads/2023/08/3-1.jpg",
+    "Vescan": "https://globalrecords.com/wp-content/uploads/2023/08/vescan-1.jpg",
+}
 DEMO_TICKET_CODE = "TICKET-0000"
 DEMO_TICKET_CODES = tuple(f"TICKET-{number:04d}" for number in range(6))
 OWNER_ACCESS_CODE = "OWNER-0000"
@@ -2638,6 +2664,20 @@ def render_organizer_roi_tab() -> None:
     )
 
 
+def toggle_artist_tile(key_prefix: str, index: int) -> None:
+    """Toggle an artist tile while enforcing the five-artist limit."""
+    selection_key = f"{key_prefix}_artist_{index}"
+    if st.session_state.get(selection_key, False):
+        st.session_state[selection_key] = False
+        return
+    selected_count = sum(
+        bool(st.session_state.get(f"{key_prefix}_artist_{artist_index}", False))
+        for artist_index in range(len(ARTISTS_POOL))
+    )
+    if selected_count < 5:
+        st.session_state[selection_key] = True
+
+
 def render_artist_tiles(key_prefix: str) -> list[str]:
     """Show the artist choices as selectable square tiles."""
     st.markdown(
@@ -2645,23 +2685,83 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
         div[class*="st-key-artist_tile_"] {
             aspect-ratio: 1 / 1;
             min-height: 100px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
+            position: relative;
+            overflow: hidden;
+            padding: 0 !important;
             background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
             border-color: rgba(255,255,255,.14);
+            transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
         }
-        div[class*="st-key-artist_tile_"] [data-testid="stCheckbox"] { width:100%; }
-        div[class*="st-key-artist_tile_"] [data-testid="stCheckbox"] label {
-            justify-content: center;
-            text-align: center;
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button {
+            display: flex !important;
+            align-items: flex-end !important;
+            justify-content: center !important;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 100px !important;
+            padding: 12px 8px !important;
+            border: 0 !important;
+            border-radius: inherit !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            filter: none !important;
+            color: #FFFFFF !important;
             font-weight: 800;
             letter-spacing: .035em;
+            text-align: center !important;
+            text-shadow: 0 1px 5px rgba(0,0,0,.95), 0 1px 12px rgba(0,0,0,.9);
+            white-space: normal !important;
+            cursor: pointer !important;
+            transition: none !important;
+            animation: none !important;
+            box-shadow: none !important;
+        }
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button > div {
+            position: absolute !important;
+            right: 8px !important;
+            bottom: 8px !important;
+            left: 8px !important;
+            width: auto !important;
+            margin: 0 !important;
+        }
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button:hover,
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button:focus-visible {
+            background: transparent !important;
+            color: #FFFFFF !important;
+            transform: none !important;
+            box-shadow: none !important;
         }
         </style>""",
         unsafe_allow_html=True,
     )
+    artist_image_rules = "\n".join(
+        f"""div.st-key-artist_tile_{key_prefix}_{index} {{
+            background-image: linear-gradient(to top, rgba(3,4,8,.96) 0%, rgba(3,4,8,.58) 38%, rgba(3,4,8,.06) 100%), url(\"{image_url}\") !important;
+            background-size: cover !important;
+            background-position: center !important;
+            background-repeat: no-repeat !important;
+        }}"""
+        for index, artist in enumerate(ARTISTS_POOL)
+        if (image_url := ARTIST_IMAGES.get(artist))
+    )
+    selected_artist_rules = "\n".join(
+        f"""div.st-key-artist_tile_{key_prefix}_{index} {{
+            transform: scale(1.045) !important;
+            z-index: 5 !important;
+            border: 2px solid {NEON_YELLOW} !important;
+            box-shadow: 0 0 0 2px rgba(250,213,47,.34), 0 0 24px rgba(250,213,47,.32) !important;
+        }}"""
+        for index in range(len(ARTISTS_POOL))
+        if st.session_state.get(f"{key_prefix}_artist_{index}", False)
+    )
+    st.markdown(f"<style>{artist_image_rules}\n{selected_artist_rules}</style>", unsafe_allow_html=True)
     columns = st.columns(4, gap="small")
     selected_count = sum(
         bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
@@ -2671,10 +2771,13 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
         with columns[index % len(columns)]:
             with st.container(key=f"artist_tile_{key_prefix}_{index}", border=True):
                 checked = bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
-                st.checkbox(
+                st.button(
                     artist.upper(),
-                    key=f"{key_prefix}_artist_{index}",
+                    key=f"artist_select_{key_prefix}_{index}",
                     disabled=selected_count >= 5 and not checked,
+                    on_click=toggle_artist_tile,
+                    args=(key_prefix, index),
+                    width="stretch",
                 )
     return [
         artist for index, artist in enumerate(ARTISTS_POOL)
