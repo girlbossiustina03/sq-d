@@ -8,6 +8,8 @@ SQ△D is an interactive Streamlit prototype showcasing a group-ticketing, socia
 
 ## Features
 
+- **Squad entry flow:** visitors choose **Join a squad** or **See my squad**. Joining uses the demo ticket code `TICKET-0000`, then asks for a name and up to three favorite artists before opening the shared squad dashboard.
+
 The application is organized into five centered navigation categories inside [app.py](app.py):
 
 1. **Squad Meter & Split-Lock**

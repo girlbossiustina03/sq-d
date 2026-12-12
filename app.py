@@ -43,6 +43,7 @@ ARTISTS_POOL = [
     "Holy Molly",
     "Alina Eremia",
 ]
+DEMO_TICKET_CODE = "TICKET-0000"
 
 DEFAULT_MEMBERS = [
     {"name": "Alex (You)", "paid": True, "artists": ["Killa Fonic", "INNA", "Sickotoy"]},
@@ -68,6 +69,10 @@ def init_state() -> None:
         st.session_state.revealed_drop = None
     if "open_tiers" not in st.session_state:
         st.session_state.open_tiers = set()
+    if "entry_view" not in st.session_state:
+        st.session_state.entry_view = "welcome"
+    if "ticket_verified" not in st.session_state:
+        st.session_state.ticket_verified = False
 
 
 def on_squad_name_change() -> None:
@@ -1429,6 +1434,63 @@ def main() -> None:
     """Entry point for the SQ△D Streamlit application."""
     init_state()
     inject_custom_css()
+
+    # Simple entry flow: visitors can join with the demo ticket or open the
+    # existing squad dashboard directly.
+    if st.session_state.entry_view != "squad":
+        st.markdown(
+            """<div class="hero-shell"><h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
+            <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div></div>""",
+            unsafe_allow_html=True,
+        )
+        if st.session_state.entry_view == "welcome":
+            st.markdown("## How do you want to get started?")
+            st.caption("Join your friends with a ticket code, or jump straight into your squad.")
+            left, right = st.columns(2, gap="large")
+            with left:
+                if st.button("Join a squad", type="primary", use_container_width=True):
+                    st.session_state.entry_view = "ticket"
+                    st.rerun()
+            with right:
+                if st.button("See my squad", use_container_width=True):
+                    st.session_state.entry_view = "squad"
+                    st.rerun()
+        elif st.session_state.entry_view == "ticket":
+            st.markdown("## Enter your ticket")
+            st.caption("Demo ticket code: `TICKET-0000`")
+            with st.form("ticket_form"):
+                ticket = st.text_input("Ticket code", placeholder="TICKET-0000")
+                submitted = st.form_submit_button("Verify ticket", type="primary")
+            if submitted:
+                if ticket.strip().upper() == DEMO_TICKET_CODE:
+                    st.session_state.ticket_verified = True
+                    st.session_state.entry_view = "artists"
+                    st.rerun()
+                else:
+                    st.error("Ticket not recognized. For this demo, enter TICKET-0000.")
+            if st.button("Back"):
+                st.session_state.entry_view = "welcome"
+                st.rerun()
+        elif st.session_state.entry_view == "artists":
+            st.markdown("## Pick your favorite artists")
+            with st.form("artist_form"):
+                member_name = st.text_input("Your name", placeholder="e.g. Alex")
+                favorites = st.multiselect("Choose up to 3 artists", ARTISTS_POOL, max_selections=3)
+                joined = st.form_submit_button("Join the squad", type="primary")
+            if joined:
+                if not member_name.strip():
+                    st.error("Add your name to join the squad.")
+                elif not favorites:
+                    st.error("Choose at least one favorite artist.")
+                else:
+                    st.session_state.members.append({"name": member_name.strip(), "paid": True, "artists": favorites})
+                    st.session_state.ticket_verified = False
+                    st.session_state.entry_view = "squad"
+                    st.rerun()
+            if st.button("Back to ticket"):
+                st.session_state.entry_view = "ticket"
+                st.rerun()
+        return
 
     stats = get_squad_stats(st.session_state.members)
     festival, meta = render_header(stats)
