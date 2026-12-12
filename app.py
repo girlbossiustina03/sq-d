@@ -1786,6 +1786,67 @@ div[data-testid="stFormSubmitButton"] > button:active {{
     animation: sqadFadeUp 0.45s var(--ease-out) both;
 }}
 
+/* Interactive buttons: lift, shine sweep, glow, press */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {{
+    position: relative;
+    overflow: hidden;
+}}
+div.stButton > button::after,
+div[data-testid="stFormSubmitButton"] > button::after {{
+    content: "";
+    position: absolute;
+    top: 0; left: -70%;
+    width: 50%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s var(--ease-out);
+    pointer-events: none;
+}}
+div.stButton > button:hover::after,
+div[data-testid="stFormSubmitButton"] > button:hover::after {{
+    left: 130%;
+}}
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {{
+    transform: translateY(-3px) scale(1.025) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 14px 32px rgba(240,0,212,0.42), 0 0 0 4px rgba(240,0,212,0.14) !important;
+}}
+div.stButton > button:active,
+div[data-testid="stFormSubmitButton"] > button:active {{
+    transform: translateY(1px) scale(0.96) !important;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.30), 0 4px 12px rgba(240,0,212,0.25) !important;
+    transition-duration: 0.08s !important;
+}}
+.st-key-bp_topbar div.stButton > button:hover {{
+    transform: translateY(-2px) scale(1.05) !important;
+}}
+.st-key-bp_topbar div.stButton > button:active {{
+    transform: translateY(1px) scale(0.95) !important;
+}}
+
+/* Center the portal label on the page itself */
+.st-key-bp_topbar {{ position: relative; }}
+.st-key-bp_topbar [data-testid="stColumn"]:nth-child(2) {{
+    position: static !important;
+}}
+.st-key-bp_topbar .bp-portal-label {{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: sqadFadeIn 0.6s ease both;
+}}
+@keyframes sqadFadeIn {{
+    from {{ opacity: 0; }}
+    to {{ opacity: 1; }}
+}}
+@media (max-width: 900px) {{
+    .st-key-bp_topbar .bp-portal-label {{ display: none; }}
+}}
+
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         animation-duration: 0.01ms !important;
@@ -2793,8 +2854,55 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
             padding: 0 !important;
             background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
             border-color: rgba(255,255,255,.14);
-            transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
+            transition: transform .28s cubic-bezier(.22,1,.36,1), border-color .25s ease, box-shadow .28s ease, filter .25s ease;
+            animation: artist-tile-in .5s cubic-bezier(.22,1,.36,1) backwards;
+            cursor: pointer;
         }
+        @keyframes artist-tile-in {
+            from { opacity: 0; transform: translateY(18px) scale(.94); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes artist-pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.12); }
+            100% { transform: scale(1.045); }
+        }
+        @keyframes artist-badge-in {
+            from { opacity: 0; transform: scale(.2) rotate(-90deg); }
+            to { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        div[class*="st-key-artist_tile_"]:hover {
+            transform: translateY(-6px) scale(1.04);
+            border-color: rgba(240,0,212,.75) !important;
+            box-shadow: 0 14px 30px rgba(240,0,212,.35), 0 0 0 1px rgba(240,0,212,.4);
+            filter: brightness(1.12) saturate(1.15);
+            z-index: 4;
+        }
+        div[class*="st-key-artist_tile_"]:active { transform: scale(.96); }
+        div[class*="st-key-artist_tile_"]:has(button:disabled) {
+            filter: grayscale(.85) brightness(.55);
+            cursor: not-allowed;
+        }
+        div[class*="st-key-artist_tile_"]:has(button:disabled):hover {
+            transform: none; box-shadow: none; border-color: rgba(255,255,255,.14) !important;
+        }
+        .artist-counter {
+            display:flex; align-items:center; justify-content:space-between; gap:14px;
+            margin: 6px 0 14px; padding: 10px 14px; border-radius: 14px;
+            background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: .9rem;
+        }
+        .artist-counter .dots { display:flex; gap:8px; }
+        .artist-counter .dot {
+            width:14px; height:14px; border-radius:50%;
+            background: rgba(255,255,255,.14);
+            transition: background .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s ease;
+        }
+        .artist-counter .dot.on {
+            background:#FAD52F; transform: scale(1.3); box-shadow: 0 0 12px rgba(250,213,47,.8);
+        }
+        .artist-counter .hint { color:#94A3B8; font-weight:600; }
+        .artist-counter.full .hint { color:#FAD52F; }
         div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"],
         div[class*="st-key-artist_tile_"] [data-testid="stButton"] {
             position: absolute !important;
@@ -2867,6 +2975,17 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
             z-index: 5 !important;
             border: 2px solid {NEON_YELLOW} !important;
             box-shadow: 0 0 0 2px rgba(250,213,47,.34), 0 0 24px rgba(250,213,47,.32) !important;
+            animation: artist-pop .35s cubic-bezier(.34,1.56,.64,1) !important;
+        }}
+        div.st-key-artist_tile_{key_prefix}_{index}::after {{
+            content: "✓";
+            position: absolute; top: 8px; right: 8px; z-index: 6;
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: {NEON_YELLOW}; color: #050608; font-weight: 900; font-size: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.5);
+            animation: artist-badge-in .35s cubic-bezier(.34,1.56,.64,1) both;
+            pointer-events: none;
         }}"""
         for index in range(len(ARTISTS_POOL))
         if st.session_state.get(f"{key_prefix}_artist_{index}", False)
@@ -2876,6 +2995,19 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
     selected_count = sum(
         bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
         for index in range(len(ARTISTS_POOL))
+    )
+    stagger_rules = "\n".join(
+        f"div.st-key-artist_tile_{key_prefix}_{i} {{ animation-delay: {min(i, 15) * 35}ms; }}"
+        for i in range(len(ARTISTS_POOL))
+    )
+    st.markdown(f"<style>{stagger_rules}</style>", unsafe_allow_html=True)
+    dots = "".join(f"<span class='dot{' on' if i < selected_count else ''}'></span>" for i in range(5))
+    hint = "Squad lineup locked in!" if selected_count == 5 else f"Pick {5 - selected_count} more"
+    st.markdown(
+        f"<div class='artist-counter{' full' if selected_count == 5 else ''}'>"
+        f"<span>Your top 5 · {selected_count}/5</span><span class='dots'>{dots}</span>"
+        f"<span class='hint'>{hint}</span></div>",
+        unsafe_allow_html=True,
     )
     pulse_css = """
         @keyframes artist-continue-pulse {
@@ -2962,7 +3094,7 @@ def render_entry_flow() -> None:
             )
         with spacer_col:
             st.markdown(
-                "<div style='text-align:center; font-family:Inter,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:rgba(255,255,255,0.58);'>Squad Access Portal</div>",
+                "<div class='bp-portal-label' style='text-align:center; font-family:Inter,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:rgba(255,255,255,0.58);'>Squad Access Portal</div>",
                 unsafe_allow_html=True,
             )
         with controls_col:
@@ -2997,6 +3129,11 @@ def render_entry_flow() -> None:
             )
             if st.button("Create Squad", type="primary", use_container_width=True):
                 st.session_state.entry_view = "create"
+                st.rerun()
+            if st.button("Reset demo (free all tickets)", key="reset_demo_btn", type="secondary", use_container_width=True):
+                get_shared_registry.clear()
+                for key in ("squad_id", "members", "squad_name", "last_squad_name", "claimed_tiers"):
+                    st.session_state.pop(key, None)
                 st.rerun()
         elif st.session_state.entry_view == "create":
             st.markdown("### Set up your squad")
