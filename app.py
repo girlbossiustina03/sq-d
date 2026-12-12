@@ -1387,8 +1387,7 @@ div[data-baseweb="input"] > div:focus-within {{
     box-shadow: 0 0 0 2px rgba(240, 0, 212, 0.20), 0 0 24px rgba(240, 0, 212, 0.18), inset 0 1px 0 rgba(255,255,255,0.16) !important;
 }}
 
-div[data-baseweb="popover"] > div,
-[data-testid="stDialog"] [role="dialog"] {{
+div[data-baseweb="popover"] > div {{
     background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.035)), rgba(12,15,24,0.78) !important;
     border: 1px solid rgba(255,255,255,0.16) !important;
     border-radius: 22px !important;
@@ -1397,10 +1396,25 @@ div[data-baseweb="popover"] > div,
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 60px rgba(0,0,0,0.48) !important;
 }}
 
+[data-testid="stDialog"] [role="dialog"] {{
+    background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.035)), rgba(12,15,24,0.78) !important;
+    border: 1px solid rgba(255,255,255,0.16) !important;
+    border-radius: 22px !important;
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
+    box-shadow: none !important;
+    filter: none !important;
+}}
+
 div[data-testid="stDialog"] {{
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     background: rgba(1, 2, 6, 0.46) !important;
-    backdrop-filter: blur(7px) brightness(0.76) saturate(0.88) !important;
-    -webkit-backdrop-filter: blur(7px) brightness(0.76) saturate(0.88) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    filter: none !important;
 }}
 
 div[data-testid="stDialog"] [role="dialog"] {{
@@ -1410,9 +1424,24 @@ div[data-testid="stDialog"] [role="dialog"] {{
     border: 1px solid rgba(255,255,255,0.20) !important;
     border-radius: 26px !important;
     padding: 6px !important;
-    backdrop-filter: blur(30px) saturate(185%);
-    -webkit-backdrop-filter: blur(30px) saturate(185%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 28px 80px rgba(0,0,0,0.56), 0 0 42px rgba(240,0,212,0.17) !important;
+    margin: 0 auto !important;
+    inset: auto !important;
+    transform: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+}}
+
+div[data-testid="stDialog"],
+div[data-testid="stDialog"] *,
+div[data-testid="stDialog"]::before,
+div[data-testid="stDialog"]::after,
+div[data-testid="stDialog"]::backdrop,
+div[data-testid="stDialog"] *::before,
+div[data-testid="stDialog"] *::after {{
+    box-shadow: none !important;
+    filter: none !important;
 }}
 
 div[data-testid="stDialog"] [role="dialog"] > div:first-child {{
