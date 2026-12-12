@@ -2114,6 +2114,7 @@ div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:focus 
     )
 
 
+@st.cache_data(show_spinner=False, max_entries=64)
 def get_squad_stats(members: list[dict]) -> dict:
     """Compute aggregate squad counts, shared headliner, and compatibility."""
     paid_count = sum(1 for m in members if m["paid"])
@@ -2205,6 +2206,7 @@ def render_header(stats: dict) -> tuple[str, dict]:
     return festival, meta
 
 
+@st.fragment
 def render_squad_meter_tab(stats: dict, meta: dict) -> None:
     """Render the squad roster, reservation timer, and milestone perks."""
     st.markdown("### Squad Mission & Ticket Timer", help=None)
@@ -2905,6 +2907,7 @@ def render_mystery_drops_tab(stats: dict) -> None:
         )
 
 
+@st.cache_data(show_spinner=False, max_entries=24)
 def build_memory_reel_html(image_files) -> str:
     """Build a lightweight, autoplaying photo reel from uploaded images."""
     frames = []
@@ -3060,9 +3063,34 @@ def render_memory_capsule_tab(stats: dict) -> None:
                 st.video(video["data"], format=video["type"])
         else:
             st.markdown(
-                f"""
-<div class="squad-card" style="text-align:center; padding:42px 26px;">
-    <div style="font-size:2.4rem; margin-bottom:8px;">🔒</div>
+                """<style>
+                .st-key-capsule_lock_card { position:relative; }
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] {
+                    position:absolute !important; left:50% !important; top:14px !important;
+                    transform:translateX(-50%) !important; z-index:5; margin:0 !important;
+                }
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button {
+                    color:#FFFFFF !important; background:transparent !important; border:0 !important;
+                    box-shadow:none !important; padding:0 !important; min-height:0 !important;
+                    font-size:46px !important; line-height:1 !important;
+                    filter:drop-shadow(0 1px 4px rgba(90,95,110,.45));
+                }
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button svg,
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button [data-testid="stIconMaterial"] {
+                    width:46px !important; height:46px !important; font-size:46px !important;
+                }
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button:hover,
+                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button:disabled {
+                    color:#FFFFFF !important; background:transparent !important; border:0 !important;
+                    opacity:1 !important;
+                }
+                </style>""",
+                unsafe_allow_html=True,
+            )
+            with st.container(key="capsule_lock_card"):
+                st.markdown(
+                    f"""
+<div class="squad-card" style="text-align:center; padding:76px 26px 42px;">
     <span class="badge muted-badge">TIME-LOCKED VAULT</span>
     <h3 style="margin:12px 0 8px 0;">Sealed Until Monday Morning</h3>
     <p style="color:{TEXT_MUTED}; font-size:0.92rem; max-width:420px; margin:0 auto;">
@@ -3071,8 +3099,14 @@ def render_memory_capsule_tab(stats: dict) -> None:
     </p>
 </div>
 """,
-                unsafe_allow_html=True,
-            )
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    ":material/lock:",
+                    key="capsule_lock_icon",
+                    disabled=True,
+                    help="The capsule opens Monday morning",
+                )
 
 
 def render_organizer_roi_tab() -> None:
@@ -3187,6 +3221,7 @@ def toggle_artist_tile(key_prefix: str, index: int) -> None:
         st.session_state[selection_key] = True
 
 
+@st.fragment
 def render_artist_tiles(key_prefix: str) -> list[str]:
     """Show the artist choices as selectable square tiles."""
     st.markdown(
@@ -3678,9 +3713,9 @@ def render_entry_flow() -> None:
                         st.error(error)
 
 
-@st.fragment(run_every="2s")
+@st.fragment
 def render_squad_dashboard() -> None:
-    """Render and periodically refresh the active squad for all members."""
+    """Render the active squad in an isolated component."""
     sync_from_shared()
     stats = get_squad_stats(st.session_state.members)
     festival, meta = render_header(stats)

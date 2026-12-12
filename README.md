@@ -15,6 +15,12 @@ An interactive Streamlit prototype for building festival squads, reserving ticke
 - **Memory Capsule:** upload photos and videos to a shared squad capsule. When unlocked, photos play as an animated collage with each uploader's name; uploaded videos can be played in the app.
 - **English and Romanian:** switch language from the control beside Login in the top bar.
 
+## Rendering and cached work
+
+The artist picker, Squad Meter, and active squad dashboard render as Streamlit fragments, so interactions in those areas can update their component without rebuilding the entire page. The dashboard does not poll on a timer; use **Refresh squad** to load roster changes made in another browser session. The reservation countdown has its own one-second fragment while a ticket is reserved.
+
+Squad summary calculations and the generated Memory Capsule photo reel use Streamlit's data cache. Repeated renders with unchanged roster or image data reuse the cached result. Uploaded capsule media and squad records remain in the app process's in-memory shared registry, as described below.
+
 ## Run locally
 
 Requirements: Python 3.10+.
