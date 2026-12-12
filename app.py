@@ -651,6 +651,12 @@ def close_tier_reward_dialog() -> None:
     st.session_state.pending_tier_reward = None
 
 
+def on_tier_lock_click(req: int) -> None:
+    """Permanently reveal an unlocked tier's reward text (one-way, never re-locks)."""
+    st.session_state.open_tiers.add(req)
+    st.session_state.setdefault("tier_unlock_anim", set()).add(req)
+
+
 def on_tier_button_click(req: int, title: str, reward: str, unlocked: bool) -> None:
     """Claim an available tier or toggle details for a locked tier."""
     if unlocked:
@@ -668,7 +674,7 @@ def inject_custom_css() -> None:
     st.markdown(
         f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@700;800&family=Outfit:wght@500;600;700&display=swap');
 
 :root {{
     --accent-color: {ACCENT_COLOR};
@@ -1938,6 +1944,27 @@ div.stButton > button[kind="secondary"] {{
     box-shadow: inset 0 0 0 1px rgba(57,255,20,0.55) !important;
 }}
 
+/* Menu: no focus/active line when clicking a category */
+.st-key-bp_topbar div[role="radiogroup"] label,
+.st-key-bp_topbar div[role="radiogroup"] label *,
+.st-key-bp_topbar div[role="radiogroup"] input {{
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+}}
+.st-key-bp_topbar div[role="radiogroup"] label::before,
+.st-key-bp_topbar div[role="radiogroup"] label::after,
+.st-key-bp_topbar div[role="radiogroup"] label *::before,
+.st-key-bp_topbar div[role="radiogroup"] label *::after {{
+    content: none !important;
+    display: none !important;
+    border: 0 !important;
+}}
+.st-key-bp_topbar div[role="radiogroup"] label:focus-within:not(:has(input:checked)),
+.st-key-bp_topbar div[role="radiogroup"] label:active:not(:has(input:checked)) {{
+    box-shadow: none !important;
+    border: 0 !important;
+}}
+
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         animation-duration: 0.01ms !important;
@@ -2266,6 +2293,11 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                     with st.popover("Share join link"):
                         st.caption("Copy this link and send it to your guest.")
                         st.code(member_share_link, language="text")
+                        render_share_panel(
+                            member_share_link,
+                            st.session_state.squad_name.strip() or "my squad",
+                            stats["top_artist"],
+                        )
             with action_col:
                 is_current_guest = (
                     not st.session_state.is_squad_owner
@@ -2374,69 +2406,187 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             (6, "Tier 3 · 6 Friends", "50 RON WRISTBAND CREDIT each + Secret Bar Access"),
         ]
 
-        unlocked_tiers = []
-        for idx, (req, title, desc) in enumerate(tiers):
-            unlocked = paid_count >= req
-            is_open = req in st.session_state.open_tiers
-            claimed = req in st.session_state.claimed_tiers
-            if unlocked:
-                unlocked_tiers.append(title)
-
-            lock_icon = "✓" if unlocked else "○"
-            status_text = (
-                "CLAIMED" if claimed else "CLAIM"
-            ) if unlocked else f"NEED {req - paid_count} MORE"
-            caret = "▾" if is_open else "▸"
-            btn_label = (
-                f"🎁  {title}  ·  {status_text}"
-                if unlocked
-                else f"{lock_icon}  {title}  ·  {status_text}  {caret}"
-            )
-
-            st.button(
-                btn_label,
-                key=f"tier_lock_{req}",
-                type="primary" if unlocked else "secondary",
-                use_container_width=True,
-                disabled=claimed,
-                on_click=on_tier_button_click,
-                args=(req, title, desc, unlocked),
-            )
-
-            if claimed:
-                st.success(f"🎉 {title} claimed — {desc}")
-
-            if is_open:
-                card_cls = (
-                    "tier-detail-card tier-detail-card-unlocked"
-                    if unlocked
-                    else "tier-detail-card"
+        unlocked_tiers = [title for req, title, _ in tiers if paid_count >= req]
+        fill_pct = int(max(len(unlocked_tiers) - 1, 0) / (len(tiers) - 1) * 100)
+        st.markdown(
+            f"""<style>
+            .st-key-tier_timeline {{ position:relative; isolation:isolate; padding:6px 0; gap:0.9rem !important; }}
+            .st-key-tier_timeline::before {{
+                content:""; position:absolute; z-index:-1; left:50%; top:50px; bottom:50px; width:3px;
+                transform:translateX(-50%); border-radius:999px;
+                background:linear-gradient(to bottom, {ACCENT_COLOR} {fill_pct}%, rgba(255,255,255,.16) {fill_pct}%);
+                box-shadow:0 0 12px rgba(240,0,212,.35);
+            }}
+            .tier-bullet {{
+                width:36px; height:36px; margin:0 auto; border-radius:50%; display:grid; place-items:center;
+                background:#14161B; border:3px solid rgba(255,255,255,.22); color:#94A3B8;
+                font:800 .85rem 'Space Grotesk',sans-serif; transition:all .4s cubic-bezier(.22,1,.36,1);
+            }}
+            .tier-bullet.on {{ border-color:{ACCENT_COLOR}; color:{ACCENT_COLOR}; background:rgba(240,0,212,.10); box-shadow:0 0 18px rgba(240,0,212,.6); }}
+            /* Perk blocks: no card, text floats on the page */
+            div[class*="st-key-tier_card_"] {{
+                position:relative; min-height:84px; padding:6px 8px; display:flex; flex-direction:column; justify-content:center; min-width:0;
+                background:none !important; border:0 !important; box-shadow:none !important;
+                backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+            }}
+            div[class*="st-key-tier_card_"]:hover {{ transform:none; }}
+            .tier-body {{ line-height:1.35; min-width:0; overflow-wrap:anywhere; word-break:break-word; }}
+            .tier-body.toward-right {{ text-align:right; }}
+            .tier-body.toward-left {{ text-align:left; }}
+            .tier-body-text {{ font:500 .82rem 'Outfit','Space Grotesk',sans-serif; color:#E2E8F0; transition:filter .5s ease; }}
+            .tier-body-text.blur {{ filter:blur(5px); user-select:none; }}
+            .tier-body-hint {{ font:700 .64rem 'Outfit','Space Grotesk',sans-serif; letter-spacing:.1em; line-height:1.4; color:#94A3B8; margin-top:6px; text-transform:uppercase; }}
+            .tier-body-hint.ready {{ color:{ACCENT_COLOR}; }}
+            .tier-body-hint.done {{ color:#39FF14; text-shadow:0 0 10px rgba(57,255,20,.65); }}
+            /* Big tier label on the opposite side of the timeline */
+            .tier-label {{ line-height:1.05; }}
+            .tier-label.toward-right {{ text-align:right; }}
+            .tier-label.toward-left {{ text-align:left; }}
+            .tier-label-name {{ font:800 1.6rem 'Space Grotesk',sans-serif; letter-spacing:-0.04em; line-height:1; color:#475569; transition:color .4s ease; }}
+            .tier-label-name.on {{ color:{ACCENT_COLOR}; text-shadow:0 0 16px rgba(240,0,212,.45); }}
+            .tier-label-req {{ font:600 .72rem 'Outfit','Space Grotesk',sans-serif; letter-spacing:.14em; color:#94A3B8; margin-top:4px; text-transform:uppercase; }}
+            /* Lock: bare white icon centered over the blurred text */
+            div[class*="st-key-tierlock_"] {{
+                position:absolute !important; left:50%; top:50%; transform:translate(-50%,-50%);
+                width:auto !important; z-index:5; margin:0 !important;
+            }}
+            div[class*="st-key-tierlock_"] button {{
+                width:auto !important; height:auto !important; min-height:0 !important; padding:0 !important; margin:0 !important;
+                background:transparent !important; border:0 !important; border-radius:0 !important; outline:0 !important;
+                box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+                color:#FFFFFF; font-size:1.5rem !important; opacity:1 !important; line-height:1 !important;
+                filter:drop-shadow(0 1px 4px rgba(90,95,110,.45));
+            }}
+            div[class*="st-key-tierlock_"] button * {{ color:inherit !important; font-size:1.5rem !important; background:transparent !important; }}
+            div[class*="st-key-tierlock_"] [data-testid="stElementContainer"], div[class*="st-key-tierlock_"] [data-testid="stButton"] {{ background:transparent !important; width:auto !important; }}
+            div[class*="st-key-tierlock_"] button::after {{ display:none !important; }}
+            div[class*="st-key-tierlock_"] button:hover,
+            div[class*="st-key-tierlock_"] button:active {{ background:transparent !important; box-shadow:none !important; }}
+            div[class*="st-key-tierlock_locked_"] button,
+            div[class*="st-key-tierlock_locked_"] button:disabled,
+            div[class*="st-key-tierlock_locked_"] button *,
+            div[class*="st-key-tierlock_locked_"] button svg,
+            div[class*="st-key-tierlock_locked_"] button svg path {{
+                color:#FFFFFF !important; fill:#FFFFFF !important; stroke:#FFFFFF !important; stroke-width:.4px;
+                opacity:1 !important; cursor:not-allowed !important; animation:none !important;
+                filter:drop-shadow(0 1px 3px rgba(90,95,110,.45));
+            }}
+            /* Zero-box reset: beat every global button rule so only the bare icon shows */
+            div[class*="st-key-tierlock_"] button,
+            div[class*="st-key-tierlock_"] button:hover,
+            div[class*="st-key-tierlock_"] button:active,
+            div[class*="st-key-tierlock_"] button:focus,
+            div[class*="st-key-tierlock_"] button:focus-visible,
+            div[class*="st-key-tierlock_"] button:disabled,
+            div[class*="st-key-tierlock_"] button[kind],
+            div[class*="st-key-tierlock_"] button[kind]:hover,
+            div[class*="st-key-tierlock_"] button[kind]:active,
+            div[class*="st-key-tierlock_"] button[kind]:disabled,
+            div[class*="st-key-tierlock_"] div.stButton > button,
+            div[class*="st-key-tierlock_"] div.stButton > button[kind],
+            div[class*="st-key-tierlock_"] div.stButton > button[kind]:hover,
+            div[class*="st-key-tierlock_"] div.stButton > button[kind]:disabled,
+            div[class*="st-key-tierlock_"] [data-testid="stButton"] button,
+            div[class*="st-key-tierlock_"] [data-testid="stButton"] button:hover {{
+                background:transparent !important; background-image:none !important; background-color:transparent !important;
+                border:none !important; border-radius:0 !important; box-shadow:none !important; outline:none !important;
+                padding:0 !important; margin:0 !important; min-width:0 !important; min-height:0 !important;
+                width:auto !important; height:auto !important;
+                backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+            }}
+            div[class*="st-key-tierlock_"] [data-testid="stElementContainer"],
+            div[class*="st-key-tierlock_"] [data-testid="stButton"],
+            div[class*="st-key-tierlock_"] div.stButton {{
+                background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; min-width:0 !important; min-height:0 !important; width:auto !important;
+            }}
+            div[class*="st-key-tierlock_"] button::before, div[class*="st-key-tierlock_"] button::after {{ display:none !important; content:none !important; }}
+            /* Icon vector itself follows the button color (white -> neon green) */
+            div[class*="st-key-tierlock_"] button svg,
+            div[class*="st-key-tierlock_"] button svg path,
+            div[class*="st-key-tierlock_"] button [data-testid="stIconMaterial"] {{
+                fill:currentColor !important; color:inherit !important; background:transparent !important;
+                transition:color .3s ease, fill .3s ease;
+            }}
+            /* Ready: padlock lines are neon green with a softly breathing glow */
+            @keyframes tierlock-ready {{
+                0%,100% {{ filter:drop-shadow(0 0 4px rgba(57,255,20,.55)); }}
+                50% {{ filter:drop-shadow(0 0 10px rgba(57,255,20,.95)) drop-shadow(0 0 20px rgba(57,255,20,.5)); }}
+            }}
+            div[class*="st-key-tierlock_ready_"] button,
+            div[class*="st-key-tierlock_ready_"] button *,
+            div[class*="st-key-tierlock_ready_"] button svg,
+            div[class*="st-key-tierlock_ready_"] button svg path {{
+                color:#39FF14 !important; fill:#39FF14 !important; stroke:#39FF14 !important; stroke-width:.4px; opacity:1 !important;
+            }}
+            div[class*="st-key-tierlock_ready_"] button {{ animation:tierlock-ready 2.6s ease-in-out infinite !important; }}
+            /* Unlocking: icon flashes neon green, then is hidden completely */
+            @keyframes tierlock-unlock {{
+                0% {{ color:#FFFFFF; opacity:1; transform:scale(1); display:block; }}
+                35% {{ color:#39FF14; opacity:1; transform:scale(1.3); filter:drop-shadow(0 0 10px rgba(57,255,20,.95)); display:block; }}
+                99% {{ color:#39FF14; opacity:0; transform:scale(1.1); display:block; }}
+                100% {{ opacity:0; display:none; }}
+            }}
+            @keyframes tierlock-gone {{
+                0%,99% {{ opacity:1; }}
+                100% {{ opacity:0; visibility:hidden; display:none; }}
+            }}
+            div[class*="st-key-tierlock_open_"] {{ pointer-events:none; animation:tierlock-gone 1.2s linear forwards; }}
+            div[class*="st-key-tierlock_open_"] button *,
+            div[class*="st-key-tierlock_open_"] button svg,
+            div[class*="st-key-tierlock_open_"] button svg path {{ color:#39FF14 !important; fill:#39FF14 !important; stroke:#39FF14 !important; stroke-width:.4px; }}
+            div[class*="st-key-tierlock_open_"] button {{
+                color:#39FF14; animation:tierlock-unlock 1.2s ease-out forwards !important; opacity:1 !important;
+            }}
+            </style>""",
+            unsafe_allow_html=True,
+        )
+        with st.container(key="tier_timeline"):
+            for idx, (req, title, desc) in enumerate(tiers):
+                unlocked = paid_count >= req
+                revealed = unlocked and req in st.session_state.open_tiers
+                card_left = idx % 2 == 0
+                state = "open" if revealed else ("ready" if unlocked else "locked")
+                if revealed:
+                    hint, hint_cls = "Unlocked ✓", "done"
+                elif unlocked:
+                    hint, hint_cls = "Tap the lock to reveal", "ready"
+                else:
+                    hint, hint_cls = f"Need {req - paid_count} more", ""
+                toward = "toward-right" if card_left else "toward-left"
+                label_toward = "toward-left" if card_left else "toward-right"
+                body_html = (
+                    f"<div class='tier-body {toward}'>"
+                    f"<div class='tier-body-text{'' if revealed else ' blur'}'>{html.escape(desc)}</div>"
+                    f"<div class='tier-body-hint {hint_cls}'>{hint}</div></div>"
                 )
-                badge = (
-                    "<span class='badge green-badge'>UNLOCKED</span>"
-                    if unlocked
-                    else f"<span class='badge muted-badge'>LOCKED · NEED {req - paid_count} MORE</span>"
+                label_html = (
+                    f"<div class='tier-label {label_toward}'>"
+                    f"<div class='tier-label-name{' on' if unlocked else ''}'>TIER {idx + 1}</div>"
+                    f"<div class='tier-label-req'>{req} friends</div></div>"
                 )
-                st.markdown(
-                    f"""
-<div class="{card_cls}">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-        <span style="font-weight:700; font-size:0.92rem; color:#F8FAFC;">{lock_icon} {title}</span>
-        {badge}
-    </div>
-    <div style="font-size:0.86rem; color:#CBD5E1; line-height:1.45;">{desc}</div>
-</div>
-""",
-                    unsafe_allow_html=True,
-                )
+                bullet_html = f"<div class='tier-bullet{' on' if unlocked else ''}'>{idx + 1}</div>"
 
-            if idx < len(tiers) - 1:
-                conn_cls = (
-                    "tier-connector tier-connector-unlocked"
-                    if unlocked
-                    else "tier-connector"
-                )
-                st.markdown(f"<div class='{conn_cls}'></div>", unsafe_allow_html=True)
+                left_col, mid_col, right_col = st.columns([1, 0.2, 1], vertical_alignment="center")
+                with mid_col:
+                    st.markdown(bullet_html, unsafe_allow_html=True)
+                with (right_col if card_left else left_col):
+                    st.markdown(label_html, unsafe_allow_html=True)
+                with (left_col if card_left else right_col):
+                    with st.container(key=f"tier_card_{state}_{req}"):
+                        st.markdown(body_html, unsafe_allow_html=True)
+                        # One-way: a revealed tier plays the green flash once, then the lock is removed entirely.
+                        anim_pending = st.session_state.get("tier_unlock_anim", set())
+                        show_lock = (not revealed) or (req in anim_pending)
+                        anim_pending.discard(req)
+                        if show_lock:
+                            st.button(
+                                ":material/lock_open:" if revealed else ":material/lock:",
+                                key=f"tierlock_{state}_{req}",
+                                disabled=revealed or not unlocked,
+                                on_click=on_tier_lock_click,
+                                args=(req,),
+                                help=None if unlocked else f"Need {req - paid_count} more paid friends",
+                            )
 
         unlocked_chips = (
             "".join(
@@ -2457,6 +2607,58 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 """,
             unsafe_allow_html=True,
         )
+
+
+def render_share_panel(share_url: str, squad_name: str, headliner: str) -> None:
+    """Copy link plus Instagram, WhatsApp and Facebook share buttons."""
+    import json
+
+    text = f"Join my squad {squad_name} for Beach, Please! 2027 \U0001F525 Top headliner: {headliner}"
+    u, t = quote(share_url, safe=""), quote(text, safe="")
+    links = [
+        ("WhatsApp", f"https://wa.me/?text={quote(text + ' ' + share_url, safe='')}", "#25D366"),
+        ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}", "#1877F2"),
+    ]
+    link_html = "".join(
+        f'<a class="soc" style="--c:{color}" href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">{name}</a>'
+        for name, href, color in links
+    )
+    page = f"""
+<style>
+  body {{ margin:0; font-family:Inter,Arial,sans-serif; }}
+  .row {{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }}
+  button, a.soc {{ cursor:pointer; text-decoration:none; font-weight:700; font-size:11.5px; border-radius:999px;
+    padding:6px 12px; border:1px solid rgba(255,255,255,.22); color:#fff; background:rgba(255,255,255,.07);
+    transition:transform .25s cubic-bezier(.22,1,.36,1), background .25s, border-color .25s, color .25s; }}
+  button:hover, a.soc:hover {{ transform:translateY(-2px) scale(1.04); border-color:var(--c,#fff); color:var(--c,#fff); }}
+  button:active, a.soc:active {{ transform:scale(.95); background:#39FF14; color:#04130A; border-color:#39FF14; }}
+  #msg {{ color:#39FF14; font-size:12px; height:16px; margin-top:8px; }}
+  .url {{ margin-top:10px; padding:8px 10px; border:1px dashed rgba(240,0,212,.45); border-radius:10px; color:#F000D4;
+    font-family:monospace; font-size:12px; word-break:break-all; background:rgba(0,0,0,.35); }}
+</style>
+<div class="row">
+  <button id="copy">&#x1F517; Copy link</button>
+  <button id="ig" style="--c:#E1306C">Instagram</button>
+  {link_html}
+</div>
+<div id="msg"></div>
+<script>
+const URL_ = {json.dumps(share_url).replace('<', '\\u003c')}, TEXT = {json.dumps(text).replace('<', '\\u003c')};
+const msg = document.getElementById('msg');
+const say = m => {{ msg.textContent = m; setTimeout(() => msg.textContent = '', 2600); }};
+async function copy() {{
+  try {{ await navigator.clipboard.writeText(URL_); return true; }} catch (e) {{}}
+  const ta = document.createElement('textarea'); ta.value = URL_; document.body.appendChild(ta); ta.select();
+  let ok = false; try {{ ok = document.execCommand('copy'); }} catch (e) {{}} ta.remove(); return ok;
+}}
+document.getElementById('copy').onclick = async () => say(await copy() ? 'Link copied \u2713' : 'Copy failed - select the link below');
+document.getElementById('ig').onclick = async () => {{
+  await copy(); say('Link copied - paste it in your Instagram story/bio \u2713');
+  window.open('https://www.instagram.com/', '_blank', 'noopener');
+}};
+</script>
+"""
+    st.iframe(page, height=64)
 
 
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
@@ -2556,6 +2758,11 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
             st.session_state.invite_link = make_invite_link(st.session_state.vibe_invite_token)
             st.caption("Share this link with friends so they can join your squad with a valid ticket code.")
             st.code(st.session_state.invite_link, language="text")
+            render_share_panel(
+                st.session_state.invite_link,
+                st.session_state.squad_name.strip() or "my squad",
+                top_artist,
+            )
         else:
             st.session_state.invite_link = ""
 
