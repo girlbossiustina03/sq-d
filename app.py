@@ -437,7 +437,7 @@ RO_TEXT = {
     "Squad Memory Capsule (Next-Year Retention)": "Capsula de amintiri a squad-ului (pentru anul viitor)",
     "Photos and clips captured by your squad stay sealed in a shared vault until Monday morning — driving instant 2027 re-locks.": "Fotografiile și clipurile squad-ului rămân într-un seif comun până luni dimineață — apoi vă puteți rezerva biletele pentru 2027.",
     "Drop festival memories into your squad capsule": "Adaugă amintiri din festival în capsula squad-ului",
-    "🔓 Simulate Monday Morning: Unlock Capsule": "🔓 Simulează luni dimineață: deschide capsula", "🔒 Re-Seal": "🔒 Sigilează din nou",
+    "Simulate Monday Morning: Unlock Capsule": "Simulează luni dimineață: deschide capsula", "Re-Seal": "Sigilează din nou",
     "VAULT TELEMETRY": "DATELE SEIFULUI", "Uploaded clips/photos": "Clipuri/fotografii încărcate", "file(s)": "fișier(e)",
     "Contributors": "Contribuitori", "squad members": "membri ai squad-ului", "CAPSULE UNLOCKED · MONDAY 10:00": "CAPSULĂ DEBLOCATĂ · LUNI 10:00",
     "AFTERMOVIE READY": "AFTERMOVIE-UL ESTE GATA", "MAINSTAGE": "SCENA PRINCIPALĂ", "GROUP ORDERS": "COMENZI DE GRUP", "TOP SET": "CEL MAI BUN SHOW",
@@ -2010,6 +2010,19 @@ div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:focus 
     background: none !important;
 }}
 
+/* Capsule buttons: crisp white outline padlock SVGs before the label */
+div[class*="st-key-capsule_unlock_btn"] button p::before,
+div[class*="st-key-capsule_reseal_btn"] button p::before {{
+    content: "";
+    display: inline-block;
+    width: 16px; height: 16px;
+    margin-right: 8px;
+    vertical-align: -3px;
+    background-repeat: no-repeat; background-size: 16px 16px; background-position: center;
+}}
+div[class*="st-key-capsule_reseal_btn"] button p::before {{ background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='10.5' width='16' height='10.5' rx='2.5'/><path d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/><circle cx='12' cy='15.7' r='1.2'/></svg>"); }}
+div[class*="st-key-capsule_unlock_btn"] button p::before {{ background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='10.5' width='16' height='10.5' rx='2.5'/><path d='M8 10.5V7a4 4 0 0 1 7.5-2'/><circle cx='12' cy='15.7' r='1.2'/></svg>"); }}
+
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         animation-duration: 0.01ms !important;
@@ -2167,13 +2180,13 @@ def render_header(stats: dict) -> tuple[str, dict]:
         with controls_col:
             action_col, language_col = st.columns([1.05, 0.95], gap="small", vertical_alignment="center")
             with action_col:
-                login_label = "Log out" if st.session_state.is_squad_owner else "Login"
+                logged_in = st.session_state.is_squad_owner or bool(st.session_state.get("auth_token"))
+                login_label = "Log out" if logged_in else "Login"
                 if st.button(login_label, key="topbar_login_btn"):
-                    if st.session_state.is_squad_owner:
-                        st.session_state.is_squad_owner = False
-                        st.session_state.entry_view = "welcome"
+                    if logged_in:
+                        end_session()
                     else:
-                        st.session_state.entry_view = "login"
+                        st.session_state.entry_view = "create"
                     st.rerun()
             with language_col:
                 st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
@@ -2981,11 +2994,11 @@ def render_memory_capsule_tab(stats: dict) -> None:
         shared_media = store_capsule_uploads(uploaded)
         b_unlock, b_seal = st.columns([2, 1])
         with b_unlock:
-            if st.button("🔓 Simulate Monday Morning: Unlock Capsule"):
+            if st.button("Simulate Monday Morning: Unlock Capsule", key="capsule_unlock_btn"):
                 set_capsule_unlocked(True)
                 st.rerun()
         with b_seal:
-            if st.button("🔒 Re-Seal", type="secondary"):
+            if st.button("Re-Seal", key="capsule_reseal_btn", type="secondary"):
                 set_capsule_unlocked(False)
                 st.rerun()
 
@@ -3062,35 +3075,11 @@ def render_memory_capsule_tab(stats: dict) -> None:
                 st.caption(f"Squad video {video_index}: {html.escape(video['name'])}")
                 st.video(video["data"], format=video["type"])
         else:
-            st.markdown(
-                """<style>
-                .st-key-capsule_lock_card { position:relative; }
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] {
-                    position:absolute !important; left:50% !important; top:14px !important;
-                    transform:translateX(-50%) !important; z-index:5; margin:0 !important;
-                }
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button {
-                    color:#FFFFFF !important; background:transparent !important; border:0 !important;
-                    box-shadow:none !important; padding:0 !important; min-height:0 !important;
-                    font-size:46px !important; line-height:1 !important;
-                    filter:drop-shadow(0 1px 4px rgba(90,95,110,.45));
-                }
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button svg,
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button [data-testid="stIconMaterial"] {
-                    width:46px !important; height:46px !important; font-size:46px !important;
-                }
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button:hover,
-                .st-key-capsule_lock_card div[class*="st-key-capsule_lock_icon"] button:disabled {
-                    color:#FFFFFF !important; background:transparent !important; border:0 !important;
-                    opacity:1 !important;
-                }
-                </style>""",
-                unsafe_allow_html=True,
-            )
             with st.container(key="capsule_lock_card"):
                 st.markdown(
                     f"""
-<div class="squad-card" style="text-align:center; padding:76px 26px 42px;">
+<div class="squad-card" style="text-align:center; padding:28px 26px 42px;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 48px !important; height: 48px !important; min-width: 48px !important; min-height: 48px !important; display: block; margin: 0 auto 16px auto;"><title>The capsule opens Monday morning</title><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.7" r="1.2" fill="#FFFFFF"/></svg>
     <span class="badge muted-badge">TIME-LOCKED VAULT</span>
     <h3 style="margin:12px 0 8px 0;">Sealed Until Monday Morning</h3>
     <p style="color:{TEXT_MUTED}; font-size:0.92rem; max-width:420px; margin:0 auto;">
@@ -3100,12 +3089,6 @@ def render_memory_capsule_tab(stats: dict) -> None:
 </div>
 """,
                     unsafe_allow_html=True,
-                )
-                st.button(
-                    ":material/lock:",
-                    key="capsule_lock_icon",
-                    disabled=True,
-                    help="The capsule opens Monday morning",
                 )
 
 
@@ -3485,7 +3468,8 @@ def render_entry_flow() -> None:
             action_col, language_col = st.columns([1.15, 0.95], gap="small", vertical_alignment="center")
             with action_col:
                 if st.button("Login", key="topbar_skip_login_btn"):
-                    st.session_state.entry_view = "login"
+                    # Login starts the clean Create Squad flow instead of auto-logging in as owner.
+                    st.session_state.entry_view = "create"
                     st.rerun()
             with language_col:
                 st.radio("Language", ["EN", "RO"], horizontal=True, label_visibility="collapsed", key="language")
@@ -3731,11 +3715,68 @@ def render_squad_dashboard() -> None:
         render_memory_capsule_tab(stats)
 
 
+SESSION_PARAM = "session"
+
+
+def persist_session() -> None:
+    """Keep the logged-in session in the URL so a browser refresh restores it."""
+    registry = get_shared_registry()
+    with registry["lock"]:
+        sessions = registry.setdefault("sessions", {})
+        token = st.session_state.get("auth_token")
+        if not token or token not in sessions:
+            token = secrets.token_urlsafe(16)
+            st.session_state.auth_token = token
+        sessions[token] = {
+            "squad_id": st.session_state.get("squad_id", "default"),
+            "member_id": st.session_state.get("current_member_id"),
+            "is_owner": bool(st.session_state.get("is_squad_owner")),
+        }
+    if st.query_params.get(SESSION_PARAM) != token:
+        st.query_params[SESSION_PARAM] = token
+
+
+def restore_session() -> None:
+    """Restore a persisted login (squad + member) after a page refresh."""
+    token = st.query_params.get(SESSION_PARAM)
+    if not token or st.session_state.get("entry_view") == "squad":
+        return
+    registry = get_shared_registry()
+    with registry["lock"]:
+        record = registry.setdefault("sessions", {}).get(str(token))
+        squad_ok = bool(record) and record["squad_id"] in registry["squads"]
+    if not squad_ok:
+        if SESSION_PARAM in st.query_params:
+            del st.query_params[SESSION_PARAM]
+        return
+    st.session_state.auth_token = str(token)
+    st.session_state.squad_id = record["squad_id"]
+    st.session_state.current_member_id = record["member_id"]
+    st.session_state.is_squad_owner = record["is_owner"]
+    st.session_state.entry_view = "squad"
+    sync_from_shared()
+
+
+def end_session() -> None:
+    """Log out: drop the persisted token and reset the signed-in state."""
+    token = st.session_state.pop("auth_token", None) or st.query_params.get(SESSION_PARAM)
+    registry = get_shared_registry()
+    with registry["lock"]:
+        registry.setdefault("sessions", {}).pop(str(token), None)
+    if SESSION_PARAM in st.query_params:
+        del st.query_params[SESSION_PARAM]
+    st.session_state.is_squad_owner = False
+    st.session_state.current_member_id = None
+    st.session_state.entry_view = "welcome"
+
+
 def main() -> None:
     """Entry point for the SQ△D Streamlit application."""
     install_localization_wrappers()
     init_state()
     invite_token = st.query_params.get("invite")
+    if not invite_token:
+        restore_session()
     if invite_token and st.session_state.entry_view not in {"squad", "invite_artists"}:
         st.session_state.join_invite_token = str(invite_token)
         st.session_state.entry_view = "invite"
@@ -3745,6 +3786,7 @@ def main() -> None:
         render_entry_flow()
         return
 
+    persist_session()
     render_squad_dashboard()
     pending_reward = st.session_state.pending_tier_reward
     if pending_reward:
