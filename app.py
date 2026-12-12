@@ -14,8 +14,8 @@ import streamlit as st
 from PIL import Image, ImageOps
 
 st.set_page_config(
-    page_title="SQ△D | Beach, Please!",
-    page_icon="△",
+    page_title="SQ▼D! | Beach, Please!",
+    page_icon="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='6,6 94,6 50,94' fill='%23FFEA00'/%3E%3C/svg%3E",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -413,7 +413,7 @@ RO_TEXT = {
     "Reward claimed: ": "Recompensă revendicată: ", "Unlocked Tiers (": "Niveluri Deblocate (",
     "No tiers unlocked yet — confirm at least 2 paid friends to unlock Tier 1.": "Niciun nivel deblocat — confirmă cel puțin 2 prieteni plătitori pentru a debloca nivelul 1.",
     "Squad Vibe Card (Shareable Story)": "Cardul de vibe al squad-ului (story de distribuit)",
-    "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists.": "Un pass de festival 9:16 creat automat pe baza artiștilor preferați ai squad-ului tău de pe Spotify/Apple Music.",
+    "Auto-generated 9:16 festival pass featuring your squad's top artists.": "Un pass de festival 9:16 creat automat pe baza artiștilor preferați ai squad-ului tău.",
     "MOSHPIT COMPATIBILITY": "COMPATIBILITATE MOSHPIT", "YOUR SHARED HEADLINER": "ARTISTUL PREFERAT AL SQUAD-ULUI",
     "LINEUP OVERLAP": "ARTIȘTI ÎN COMUN", "Squad Taste Breakdown": "Preferințele squad-ului",
     "VIRAL LOOP": "DISTRIBUIRE VIRALĂ", "Why It Converts Friends": "De ce își invită prietenii",
@@ -2194,7 +2194,7 @@ def brand_logo(height: int = 28) -> str:
         f'<svg class="sqd-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" '
         f'height="{height}" width="{width}" role="img" aria-label="SQ▲D!" '
         f'style="display:inline-block;vertical-align:middle;overflow:visible;">'
-        '<polygon points="50,14 134,14 92,86" fill="#FFEA00"/>'
+        '<polygon points="50,18 134,18 92,86" fill="#FFEA00"/>'
         '<g font-family="\'Permanent Marker\', cursive" font-weight="900" '
         'font-size="64" fill="#FFFFFF" stroke="#000000" stroke-width="5" paint-order="stroke fill" '
         'stroke-linejoin="round">'
@@ -2718,22 +2718,102 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
         )
 
 
-def render_share_panel(share_url: str, squad_name: str, headliner: str) -> None:
+def render_share_panel(
+    share_url: str,
+    squad_name: str,
+    headliner: str,
+    card_data: dict | None = None,
+) -> None:
     """Copy link plus Instagram, WhatsApp and Facebook share buttons."""
     import json
 
     text = f"Join my squad {squad_name} for Beach, Please! 2027 \U0001F525 Top headliner: {headliner}"
     u, t = quote(share_url, safe=""), quote(text, safe="")
-    links = [
-        ("WhatsApp", f"https://wa.me/?text={quote(text + ' ' + share_url, safe='')}", "#25D366"),
-        ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}", "#1877F2"),
-    ]
-    link_html = "".join(
-        f'<a class="soc" style="--c:{color}" href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">{name}</a>'
-        for name, href, color in links
-    )
+    if card_data:
+        card_json = json.dumps(card_data).replace('<', '\\u003c')
+        link_html = '<button id="wa" style="--c:#25D366">WhatsApp</button><button id="fb" style="--c:#1877F2">Facebook</button>'
+        card_script = f"""
+const CARD = {card_json};
+function fallbackCard() {{
+  const c=document.createElement('canvas'); c.width=1080; c.height=1920; const x=c.getContext('2d');
+  x.fillStyle='#070A0E'; x.fillRect(0,0,1080,1920); x.fillStyle='#F000D4'; x.textAlign='center';
+  x.font='800 120px Arial'; x.fillText('SQ▼D!',540,900); x.font='40px Arial'; x.fillText(CARD.display_url,540,1000);
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}}
+function setCard(blob) {{
+  if(!blob) return;
+  window.__sqadCardBlob=blob;
+  window.__sqadCardFile=new File([blob],'sqad-vibe-card.png',{{type:'image/png'}});
+}}
+function loadH2I() {{
+  const P=window.parent, d=P.document;
+  if(P.htmlToImage) return Promise.resolve(P.htmlToImage);
+  return new Promise((res,rej)=>{{
+    const sc=d.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js';
+    sc.onload=()=>res(P.htmlToImage); sc.onerror=rej; d.head.appendChild(sc);
+  }});
+}}
+function captureCard(attempt=0) {{
+  const el=window.parent.document.getElementById('sqad-vibe-card');
+  if(!el) {{
+    if(attempt>=10) return Promise.reject(new Error('card not found'));
+    return new Promise(r=>setTimeout(r,100)).then(()=>captureCard(attempt+1));
+  }}
+  return loadH2I().then(h=>h.toBlob(el,{{pixelRatio:2,cacheBust:true}}));
+}}
+window.__sqadCardBlob=null; window.__sqadCardFile=null;
+(function() {{
+  let done=false;
+  const real=captureCard().then(b=>{{ if(!b) throw new Error('empty'); setCard(b); done=true; }});
+  real.catch(()=>{{}});
+  window.__sqadCardReady=Promise.race([real,new Promise(r=>setTimeout(r,1000))]).then(()=>{{
+    if(!done) return fallbackCard().then(b=>{{ if(!done) setCard(b); }});
+  }}).catch(()=>fallbackCard().then(setCard));
+}})();
+function copyCardImage(blob) {{
+  try {{
+    if(!navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) throw new Error('Image clipboard unavailable');
+    return navigator.clipboard.write([new ClipboardItem({{'image/png':blob}})]).then(()=>true);
+  }} catch(e) {{ return Promise.reject(e); }}
+}}
+function fallbackCopyAndToast(clipboardWrite) {{
+  clipboardWrite.then(()=>say('Vibe Card copied to clipboard — press Ctrl+V to paste!')).catch(()=>{{
+    copy().then(ok=>say(ok?'Invite link copied — image clipboard unavailable.':'Clipboard access was blocked.'));
+  }});
+}}
+function shareCard(kind) {{
+  const file=window.__sqadCardFile, blob=window.__sqadCardBlob;
+  if(!file || !blob) {{ say('Vibe Card image is still preparing — try again in a moment.'); return; }}
+  let nativeShare=false;
+  try {{ nativeShare=!!(navigator.share && navigator.canShare && navigator.canShare({{files:[file]}})); }} catch(e) {{}}
+  if(nativeShare) {{
+    try {{
+      navigator.share({{files:[file],title:'SQ▲D!',text:URL_}}).catch(()=>{{}});
+      return;
+    }} catch(e) {{ nativeShare=false; }}
+  }}
+  fallbackCopyAndToast(copyCardImage(blob));
+  if(kind==='ig') {{ window.open('https://www.instagram.com/','_blank','noopener'); }}
+  else if(kind==='wa') {{ window.open('https://wa.me/?text='+encodeURIComponent('Join my Beach, Please! 2027 squad: '+URL_),'_blank','noopener'); }}
+  else if(kind==='fb') {{ window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(URL_),'_blank','noopener'); }}
+}}
+document.getElementById('ig').onclick=()=>shareCard('ig');
+document.getElementById('wa').onclick=()=>shareCard('wa');
+document.getElementById('fb').onclick=()=>shareCard('fb');
+"""
+    else:
+        links = [
+            ("WhatsApp", f"https://wa.me/?text={quote(text + ' ' + share_url, safe='')}", "#25D366"),
+            ("Facebook", f"https://www.facebook.com/sharer/sharer.php?u={u}", "#1877F2"),
+        ]
+        link_html = "".join(
+            f'<a class="soc" style="--c:{color}" href="{html.escape(href, quote=True)}" target="_blank" rel="noopener noreferrer">{name}</a>'
+            for name, href, color in links
+        )
+        card_script = ""
     page = f"""
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap');
   html, body {{ margin:0; font-family:Inter,Arial,sans-serif; overflow:hidden; background:transparent; }}
   .row {{ display:flex; flex-wrap:nowrap; justify-content:center; align-items:center; gap:8px; margin-top:4px; }}
   button, a.soc {{ cursor:pointer; text-decoration:none; font-weight:700; font-size:0.8rem; border-radius:999px; white-space:nowrap;
@@ -2760,38 +2840,51 @@ async function copy() {{
   const ta = document.createElement('textarea'); ta.value = URL_; document.body.appendChild(ta); ta.select();
   let ok = false; try {{ ok = document.execCommand('copy'); }} catch (e) {{}} ta.remove(); return ok;
 }}
-document.getElementById('copy').onclick = async () => say(await copy() ? 'Link copied \u2713' : 'Copy failed - select the link below');
+document.getElementById('copy').onclick = async () => say(await copy() ? 'Link copied!' : 'Copy failed - select the link below');
 document.getElementById('ig').onclick = async () => {{
   await copy(); say('Link copied - paste it in your Instagram story/bio \u2713');
   window.open('https://www.instagram.com/', '_blank', 'noopener');
 }};
+{card_script}
 </script>
 """
-    st.iframe(page, height=56)
+    st.iframe(page, height=86 if card_data else 56)
 
 
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     """Render Tab 2: Shareable SQ▲D! Wrapped card and artist overlap analytics."""
     st.markdown("### Squad Vibe Card (Shareable Story)")
     st.caption(
-        "Auto-generated 9:16 festival pass built from your squad's top Spotify/Apple Music artists."
+        "Auto-generated 9:16 festival pass featuring your squad's top artists."
     )
 
     safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
     slug = st.session_state.squad_name.strip().lower().replace(" ", "-") or "squad"
     top_artist = stats["top_artist"]
     compat_score = stats["compat_score"]
+    card_members = [
+        {
+            "name": member.get("name", "Squad member"),
+            "tag": ", ".join(member.get("artists", [])[:2]) or ("CONFIRMED" if member.get("paid") else "RESERVED"),
+        }
+        for member in st.session_state.get("members", [])
+    ]
+    preview_tags_html = "".join(
+        f"<div style='display:inline-flex; justify-content:center; align-items:center; gap:8px; max-width:100%; margin:4px auto; padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.06); color:#F8FAFC; font-size:.8rem;'><span style='color:{ACCENT_COLOR};'>●</span>{html.escape(member['name'])} · {html.escape(member['tag'])}</div>"
+        for member in card_members[:6]
+    ) or "<div style='color:#94A3B8; font-size:.8rem;'>Invite members to build your squad vibe tags.</div>"
+    tier_progress_pct = min(100, max(0, int(stats["paid_count"] / 6 * 100)))
 
     col_preview, col_info = st.columns([1, 1.25], gap="large")
     with col_preview:
         st.markdown(
             f"""
-<div class="wrapped-poster">
+<div class="wrapped-poster" id="sqad-vibe-card">
     <div style="display:flex; justify-content:space-between; font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; letter-spacing:0.12em;">
         <span>{html.escape(festival)}</span>
         <span>PASS #2027</span>
     </div>
-    <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">{brand_logo(44)} WRAPPED</h1>
+    <div style="display:flex; justify-content:center; align-items:center; width:100%; margin:12px auto 16px auto;">{brand_logo(96)}</div>
     <div style="background:{ACCENT_COLOR}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
         {safe_squad}
     </div>
@@ -2805,6 +2898,19 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     <hr style="border:none; border-top:1px solid rgba(255,255,255,0.12); margin:16px 0;">
     <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SHARED HEADLINER</div>
     <h3 style="margin:6px 0 16px 0; font-size:1.45rem; color:{ACCENT_COLOR} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
+    <div style="text-align:center; margin:18px auto 16px;">
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SQUAD VIBE TAGS</div>
+        <div style="display:flex; flex-direction:column; align-items:center; margin-top:8px;">{preview_tags_html}</div>
+    </div>
+    <div style="text-align:center; margin:18px auto 16px;">
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">TIER PROGRESS</div>
+        <div style="height:8px; margin:12px 0 8px; background:#202532; border-radius:999px; overflow:hidden;">
+            <div style="width:{tier_progress_pct}%; height:100%; background:linear-gradient(90deg, {ACCENT_COLOR}, #39FF14, {NEON_YELLOW});"></div>
+        </div>
+        <div style="font-family:JetBrains Mono,monospace; font-size:0.78rem; color:#F8FAFC;">{stats['paid_count']} / 6 PAID MEMBERS</div>
+        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:8px; color:{NEON_YELLOW}; font-family:JetBrains Mono,monospace; font-size:0.68rem;">TIER 1 <span>•</span> TIER 2 <span>•</span> TIER 3</div>
+    </div>
+    <div style="margin-top:16px; font-family:JetBrains Mono,monospace; font-size:0.76rem; font-weight:700; color:#F8FAFC;">JOIN THE SQUAD</div>
     <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(240,0,212,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{ACCENT_COLOR};">
         sqad.app/{html.escape(slug.replace('-', ''))}
     </div>
@@ -2866,10 +2972,23 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         if st.session_state.vibe_invite_token:
             st.session_state.invite_link = make_invite_link(st.session_state.vibe_invite_token)
             st.caption("Share this link with friends so they can join your squad with a valid ticket code.")
+            squad_code = str(st.session_state.get("squad_id") or "SQAD2027").replace("-", "").upper()[:8]
             render_share_panel(
                 st.session_state.invite_link,
                 st.session_state.squad_name.strip() or "my squad",
                 top_artist,
+                card_data={
+                    "squad": st.session_state.squad_name.strip().upper() or "YOUR SQUAD",
+                    "code": squad_code,
+                    "compat": compat_score,
+                    "vibe": meta["vibe"],
+                    "members": card_members,
+                    "paid": stats["paid_count"],
+                    "url": st.session_state.invite_link,
+                    "festival": festival,
+                    "headliner": top_artist.upper(),
+                    "display_url": "sqad.app/" + slug.replace("-", ""),
+                },
             )
         else:
             st.session_state.invite_link = ""
