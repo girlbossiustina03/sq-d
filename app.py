@@ -180,13 +180,6 @@ def make_invite_link(token: str) -> str:
     return f"http://localhost:{port or 8501}/?invite={quote(token)}"
 
 
-def get_ticket_price_for_purchase(members: list[dict]) -> int:
-    """Capture the ticket tier in effect when a member purchases or reserves."""
-    meta = FESTIVAL_META["BEACH, PLEASE! 2027"]
-    paid_count = sum(1 for member in members if member.get("paid"))
-    return meta["locked_price"] if paid_count >= 2 else meta["wave_price"]
-
-
 def create_general_invite(squad_id: str) -> str:
     registry = get_shared_registry()
     with registry["lock"]:
@@ -216,7 +209,9 @@ def create_squad(
         "paid": True,
         "artists": list(artists),
         "ticket_code": ticket_code or None,
-        "ticket_price": FESTIVAL_META["BEACH, PLEASE! 2027"]["wave_price"],
+        # Joined with an already-purchased ticket: no tier price applies.
+        "ticket_price": None,
+        "existing_ticket": True,
     }
     clean_name = squad_name.strip()
     with registry["lock"]:
@@ -319,9 +314,9 @@ def join_with_ticket(ticket_code: str, member_name: str, favorites: list[str]) -
             return False, "That ticket has already been used or reserved."
         if len(squad["members"]) >= 6:
             return False, "This squad is full. A squad can have up to 6 members."
-        ticket_price = get_ticket_price_for_purchase(squad["members"])
         member_id = secrets.token_urlsafe(8)
-        squad["members"].append({"id": member_id, "role": "guest", "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
+        # Already-purchased ticket: verified, never shown with a squad-tier discount.
+        squad["members"].append({"id": member_id, "role": "guest", "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": None, "existing_ticket": True})
         registry["used_tickets"].add(code)
         st.session_state.current_member_id = member_id
         return True, ""
@@ -355,9 +350,8 @@ def join_from_invite(token: str, member_name: str, favorites: list[str], ticket_
                 return False, "That ticket has already been used or reserved.", None
             if len(squad["members"]) >= 6:
                 return False, "This squad is full. A squad can have up to 6 members.", None
-            ticket_price = get_ticket_price_for_purchase(squad["members"])
             member_id = secrets.token_urlsafe(8)
-            squad["members"].append({"id": member_id, "role": "guest", "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
+            squad["members"].append({"id": member_id, "role": "guest", "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": None, "existing_ticket": True})
             registry["used_tickets"].add(code)
             st.session_state.current_member_id = member_id
         st.session_state.squad_id = squad_id
@@ -1130,10 +1124,10 @@ h1, h2, h3, h4 {{
     border: 1px solid rgba(255, 255, 255, 0.09);
     color: #CBD5E1;
     border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 0.74rem;
-    margin-right: 5px;
-    margin-top: 4px;
+    padding: 1px 8px;
+    font-size: 0.64rem;
+    margin-right: 4px;
+    margin-top: 3px;
 }}
 
 .member-name-line {{
@@ -1897,6 +1891,53 @@ div.stButton > button[kind="secondary"] {{
     border-bottom: 3px solid #0B0C0E !important;
 }}
 
+/* Top bar: smooth Login button (no pink glow, neon green on press) + green EN/RO */
+.st-key-bp_topbar div.stButton > button {{
+    background: rgba(255,255,255,0.07) !important;
+    color: #F1F5F9 !important;
+    border: 1px solid rgba(255,255,255,0.20) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: background 0.35s var(--ease-out), border-color 0.35s var(--ease-out), color 0.25s ease, transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out) !important;
+}}
+.st-key-bp_topbar div.stButton > button:hover {{
+    background: rgba(255,255,255,0.13) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255,255,255,0.38) !important;
+    box-shadow: none !important;
+    transform: translateY(-1px) !important;
+}}
+.st-key-bp_topbar div.stButton > button:active,
+.st-key-bp_topbar div.stButton > button:focus:not(:focus-visible):active {{
+    background: #39FF14 !important;
+    color: #04130A !important;
+    border-color: #39FF14 !important;
+    box-shadow: 0 0 18px rgba(57,255,20,0.55) !important;
+    transform: scale(0.96) !important;
+}}
+.st-key-bp_topbar div.stButton > button:focus,
+.st-key-bp_topbar div.stButton > button:focus-visible {{
+    outline: none !important;
+    box-shadow: none !important;
+}}
+.st-key-bp_topbar div.stButton > button::after {{ display: none !important; }}
+
+.st-key-bp_topbar div[role="radiogroup"] label {{
+    transition: color 0.3s var(--ease-out), background-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}}
+.st-key-bp_topbar div[role="radiogroup"] label:hover {{
+    color: #39FF14;
+    background: rgba(57,255,20,0.08);
+}}
+.st-key-bp_topbar div[role="radiogroup"] label:has(input:checked),
+.st-key-bp_topbar div[role="radiogroup"] label[data-selected="true"] {{
+    color: #39FF14 !important;
+    background: rgba(57,255,20,0.14) !important;
+    box-shadow: inset 0 0 0 1px rgba(57,255,20,0.55) !important;
+}}
+
 @media (prefers-reduced-motion: reduce) {{
     *, *::before, *::after {{
         animation-duration: 0.01ms !important;
@@ -2182,12 +2223,13 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             current_ticket_price = (
                 meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
             )
-            member_ticket_price = member.get("ticket_price", current_ticket_price)
-            status_html = (
-                f"<span class='badge green-badge'>PAID · {member_ticket_price} RON</span>"
-                if is_paid
-                else f"<span class='badge yellow-badge'>RESERVED · {member_ticket_price} RON</span>"
-            )
+            member_ticket_price = member.get("ticket_price") or current_ticket_price
+            if member.get("existing_ticket"):
+                status_html = "<span class='badge green-badge'>PURCHASED ✓</span>"
+            elif is_paid:
+                status_html = f"<span class='badge green-badge'>PAID · {member_ticket_price} RON</span>"
+            else:
+                status_html = f"<span class='badge yellow-badge'>RESERVED · {member_ticket_price} RON</span>"
             member_share_link = None
             if member.get("invite_token") and not is_paid:
                 member_share_link = make_invite_link(member["invite_token"])
@@ -2264,7 +2306,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             ]
             reserved_prices = sorted(
                 {
-                    member.get("ticket_price", meta["locked_price"])
+                    member.get("ticket_price") or meta["locked_price"]
                     for member in st.session_state.members
                     if not member["paid"]
                 }
@@ -2302,7 +2344,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                     </div>
                     <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{ACCENT_COLOR};">{paid_count} / 6</span> PAID</h2>
                     <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
-                        {reserved_price_copy if reserved_count else f"Ticket price: <b>{meta['wave_price']} RON</b>. Add a friend to reserve a ticket for 72 hours."}
+                        {reserved_price_copy if reserved_count else f"New reservation price: <b>{meta['locked_price'] if paid_count >= 2 else meta['wave_price']} RON</b> (members with an existing ticket are already verified). Add a friend to reserve a ticket for 72 hours."}
                     </p>
                     <div class="meter-slots">{''.join(slots_html)}</div>
                     <div style="font-size:0.82rem; color:{TEXT_MUTED}; margin-top:6px;">{sub_msg}</div>
@@ -2326,7 +2368,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             (
                 2,
                 "Tier 1 · 2 Friends",
-                f"Early Bird price locked for the entire squad ({meta['locked_price']} RON vs {meta['wave_price']} RON)",
+                f"Early Bird price ({meta['locked_price']} RON vs {meta['wave_price']} RON) for new reservations; already-purchased tickets are unaffected",
             ),
             (4, "Tier 2 · 4 Friends", "FREE FAST-LANE entry at festival gates"),
             (6, "Tier 3 · 6 Friends", "50 RON WRISTBAND CREDIT each + Secret Bar Access"),
