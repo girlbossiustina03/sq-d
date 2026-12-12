@@ -43,6 +43,7 @@ ARTISTS_POOL = [
     "Holy Molly",
     "Alina Eremia",
 ]
+DEMO_TICKET_CODE = "TICKET-0000"
 
 DEFAULT_MEMBERS = [
     {"name": "Alex (You)", "paid": True, "artists": ["Killa Fonic", "INNA", "Sickotoy"]},
@@ -68,6 +69,12 @@ def init_state() -> None:
         st.session_state.revealed_drop = None
     if "open_tiers" not in st.session_state:
         st.session_state.open_tiers = set()
+    if "entry_view" not in st.session_state:
+        st.session_state.entry_view = "welcome"
+    if "ticket_verified" not in st.session_state:
+        st.session_state.ticket_verified = False
+    if "active_section" not in st.session_state:
+        st.session_state.active_section = "Squad Meter"
 
 
 def on_squad_name_change() -> None:
@@ -104,8 +111,9 @@ def inject_custom_css() -> None:
 .stApp {{
     background:
         radial-gradient(circle at 12% 8%, rgba(71, 250, 47, 0.11), transparent 34%),
-        radial-gradient(circle at 88% 12%, rgba(250, 213, 47, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 92%, rgba(250, 213, 47, 0.11), transparent 34%),
         linear-gradient(180deg, #050608 0%, #090C10 100%);
+    background-attachment: fixed;
     color: #F8FAFC;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }}
@@ -116,7 +124,7 @@ def inject_custom_css() -> None:
 }}
 
 .block-container {{
-    padding-top: 1.4rem !important;
+    padding-top: 0.9rem !important;
     padding-bottom: 3rem !important;
     max-width: 1280px !important;
 }}
@@ -127,27 +135,44 @@ h1, h2, h3, h4 {{
     color: #F8FAFC !important;
 }}
 
-/* Hero Banner */
-.hero-shell {{
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    padding: 4px 8px;
-    box-shadow: none;
-    margin: 0;
+/* Beach, Please! Inspired Floating Pill Top Bar */
+.st-key-bp_topbar {{
+    position: sticky;
+    top: 12px;
+    z-index: 60;
+    max-width: 1200px;
+    min-height: 56px;
+    margin: 0 auto 18px auto;
+    padding: 8px 12px 8px 20px;
+    border-radius: 999px;
+    background: rgba(12, 14, 12, 0.76);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 32px -12px rgba(0, 0, 0, 0.70);
+    transition: background-color 0.3s ease;
 }}
 
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.brand-wordmark) > div {{
-    background: linear-gradient(135deg, rgba(16, 22, 30, 0.96), rgba(10, 13, 18, 0.98));
-    border: 1px solid rgba(71, 250, 47, 0.32);
-    border-radius: 18px;
-    padding: 12px 18px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+.st-key-bp_topbar [data-testid="stHorizontalBlock"] {{
+    align-items: center !important;
+    gap: 0.5rem !important;
 }}
 
-.brand-wordmark {{
+.st-key-bp_topbar [data-testid="stElementContainer"],
+.st-key-bp_topbar [data-testid="stMarkdownContainer"],
+.st-key-bp_topbar [data-testid="stMarkdownContainer"] p {{
+    margin: 0 !important;
+}}
+
+.bp-brand {{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}}
+
+.bp-brand-mark {{
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 2.75rem;
+    font-size: 1.48rem;
     font-weight: 800;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -157,12 +182,83 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.brand-wordmark) > div {{
 
 .brand-delta {{
     color: {NEON_YELLOW};
-    text-shadow: 0 0 18px rgba(250, 213, 47, 0.55);
+    text-shadow: 0 0 16px rgba(250, 213, 47, 0.55);
+}}
+
+.bp-brand-tag {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    color: rgba(255, 255, 255, 0.60);
+    text-transform: uppercase;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    padding-left: 10px;
+}}
+
+.bp-topbar-pill {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
+}}
+
+.st-key-bp_topbar div.stButton > button {{
+    height: 34px !important;
+    min-height: 34px !important;
+    border-radius: 999px !important;
+    padding: 0 16px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    background: {NEON_GREEN} !important;
+    color: #050608 !important;
+    border: none !important;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), inset 0 -1px rgba(0, 0, 0, 0.18), 0 8px 20px -10px rgba(71, 250, 47, 0.75) !important;
+}}
+
+.st-key-bp_topbar div.stButton > button:hover {{
+    background: {NEON_YELLOW} !important;
+    color: #050608 !important;
+    transform: none !important;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.5), 0 10px 24px -10px rgba(250, 213, 47, 0.65) !important;
+}}
+
+.hero-shell {{
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 8px;
+    box-shadow: none;
+    margin: 0;
+}}
+
+.brand-wordmark {{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.35rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: #FFFFFF;
+    margin: 0;
 }}
 
 .brand-sub {{
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     letter-spacing: 0.14em;
     color: {TEXT_MUTED};
     text-transform: uppercase;
@@ -211,37 +307,58 @@ div[data-testid="stVerticalBlockBorderWrapper"]:has(.brand-wordmark) > div {{
     padding: 10px 14px;
 }}
 
-div[role="radiogroup"] {{
-    justify-content: flex-end;
-    align-items: stretch;
-    gap: clamp(14px, 3vw, 36px);
-    min-height: 44px;
-    padding: 0 4px;
+.st-key-bp_topbar div[role="radiogroup"] {{
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0;
     background: transparent;
     border: 0;
+    flex-wrap: nowrap;
 }}
-div[role="radiogroup"] label {{
+.st-key-bp_topbar div[role="radiogroup"] label {{
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
     border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    padding: 12px 2px 9px;
+    border-radius: 999px;
+    padding: 0 13px;
     margin: 0;
     background: transparent;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: 0.01em;
     white-space: nowrap;
-    color: #E8EDF4;
+    color: rgba(255, 255, 255, 0.68);
+    transition: color 0.18s ease, background-color 0.18s ease;
 }}
-div[role="radiogroup"] label:hover {{
-    color: {NEON_GREEN};
+.st-key-bp_topbar div[role="radiogroup"] label > div:first-child {{
+    position: absolute !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
 }}
-div[role="radiogroup"] label:has(input:checked) {{
-    border-bottom-color: {NEON_GREEN};
-    background: transparent;
+.st-key-bp_topbar div[role="radiogroup"] label p {{
+    font-family: 'Inter', sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: inherit !important;
+    margin: 0 !important;
+}}
+.st-key-bp_topbar div[role="radiogroup"] label:hover {{
+    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.07);
+}}
+.st-key-bp_topbar div[role="radiogroup"] label:has(input:checked) {{
     color: {NEON_GREEN};
+    background: rgba(71, 250, 47, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(71, 250, 47, 0.35);
 }}
 
 .kpi-mini-label {{
@@ -565,7 +682,8 @@ div[role="radiogroup"] label:has(input:checked) {{
 }}
 
 /* Buttons */
-div.stButton > button {{
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {{
     background: linear-gradient(135deg, {NEON_GREEN} 0%, #34D81F 100%);
     color: #050608;
     font-family: 'Space Grotesk', sans-serif;
@@ -579,7 +697,8 @@ div.stButton > button {{
     box-shadow: 0 4px 14px rgba(71, 250, 47, 0.22);
 }}
 
-div.stButton > button:hover {{
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {{
     background: linear-gradient(135deg, {NEON_YELLOW} 0%, #F5C418 100%);
     color: #050608;
     transform: translateY(-1px);
@@ -678,12 +797,16 @@ div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(inp
 
 div[data-testid="stTextInput"] [data-testid="InputInstructions"] {{
     color: {TEXT_MUTED} !important;
-    font-family: 'JetBrains Mono', monospace !important;
-    font-size: 0.70rem !important;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.56rem !important;
+    line-height: 1.1 !important;
+    letter-spacing: 0.01em !important;
+    opacity: 0.8 !important;
 }}
 
 div[data-testid="stTextInput"] [data-testid="InputInstructions"] span {{
     color: {TEXT_MUTED} !important;
+    font-size: 0.56rem !important;
     animation: none !important;
 }}
 
@@ -730,6 +853,13 @@ section[data-testid="stFileUploaderDropzone"] {{
 }}
 
 @media (max-width: 900px) {{
+    .st-key-bp_topbar {{
+        border-radius: 24px;
+        padding: 10px 14px;
+    }}
+    .st-key-bp_topbar div[role="radiogroup"] {{
+        flex-wrap: wrap;
+    }}
     .kpi-strip {{
         grid-template-columns: repeat(2, minmax(0, 1fr));
         width: 100%;
@@ -771,13 +901,15 @@ def get_squad_stats(members: list[dict]) -> dict:
 
 
 def render_header(stats: dict) -> tuple[str, dict]:
-    """Render the brand, section menu, and centered squad summary."""
-    with st.container(border=True):
-        brand_col, menu_col = st.columns([1.2, 4], vertical_alignment="center")
+    """Render the Beach, Please!-style pill top bar and centered squad summary."""
+    with st.container(key="bp_topbar"):
+        brand_col, menu_col, action_col = st.columns([1.3, 3.25, 0.85], vertical_alignment="center")
         with brand_col:
             st.markdown(
-                """<div class="hero-shell"><h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
-                <div class="brand-sub">BEACH, PLEASE! 2026</div></div>""",
+                """<div class="bp-brand">
+                    <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
+                    <span class="bp-brand-tag">BEACH, PLEASE! 2026</span>
+                </div>""",
                 unsafe_allow_html=True,
             )
         with menu_col:
@@ -788,6 +920,10 @@ def render_header(stats: dict) -> tuple[str, dict]:
                 label_visibility="collapsed",
                 key="active_section",
             )
+        with action_col:
+            if st.button("Login", key="topbar_login_btn", use_container_width=True):
+                st.session_state.entry_view = "welcome"
+                st.rerun()
     festival = "BEACH, PLEASE! 2026"
     meta = FESTIVAL_META[festival]
 
@@ -1468,10 +1604,124 @@ def render_organizer_roi_tab() -> None:
     )
 
 
+def render_entry_flow() -> None:
+    """Render the login/entry flow shown on fresh page load or when opening Login."""
+    with st.container(key="bp_topbar"):
+        brand_col, spacer_col, action_col = st.columns([1.6, 2.7, 1.1], vertical_alignment="center")
+        with brand_col:
+            st.markdown(
+                """<div class="bp-brand">
+                    <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
+                    <span class="bp-brand-tag">BEACH, PLEASE! 2026</span>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+        with spacer_col:
+            st.markdown(
+                "<div style='text-align:center; font-family:Inter,sans-serif; font-size:12px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:rgba(255,255,255,0.58);'>Squad Access Portal</div>",
+                unsafe_allow_html=True,
+            )
+        with action_col:
+            if st.button("See my squad", key="topbar_skip_login_btn", use_container_width=True):
+                st.session_state.entry_view = "squad"
+                st.rerun()
+
+    st.markdown(
+        """<div class="hero-shell" style="max-width:760px; margin:14px auto 12px auto;">
+            <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
+            <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div>
+        </div>""",
+        unsafe_allow_html=True,
+    )
+
+    _, center_col, _ = st.columns([0.15, 1, 0.15])
+    with center_col:
+        if st.session_state.entry_view == "welcome":
+            st.markdown(
+                """<div class="squad-card squad-card-neon" style="margin-bottom:16px;">
+                    <span class="badge green-badge">SQUAD LOGIN</span>
+                    <h2 style="margin:10px 0 4px 0;">How do you want to get started?</h2>
+                    <p style="color:#94A3B8; font-size:0.94rem; margin-bottom:0;">
+                        Join your friends with a ticket code, or jump straight into your squad dashboard.
+                    </p>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+            left, right = st.columns(2, gap="large")
+            with left:
+                if st.button("Join a squad", type="primary", use_container_width=True):
+                    st.session_state.entry_view = "ticket"
+                    st.rerun()
+            with right:
+                if st.button("See my squad", type="secondary", use_container_width=True):
+                    st.session_state.entry_view = "squad"
+                    st.rerun()
+        elif st.session_state.entry_view == "ticket":
+            st.markdown(
+                """<div class="squad-card">
+                    <span class="badge yellow-badge">STEP 1 · TICKET CHECK</span>
+                    <h2 style="margin:10px 0 4px 0;">Enter your ticket</h2>
+                    <p style="color:#94A3B8; font-size:0.90rem; margin-bottom:0;">
+                        Demo ticket code: <code>TICKET-0000</code>
+                    </p>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+            with st.form("ticket_form"):
+                ticket = st.text_input("Ticket code", placeholder="TICKET-0000")
+                submitted = st.form_submit_button("Verify ticket", type="primary")
+            if submitted:
+                if ticket.strip().upper() == DEMO_TICKET_CODE:
+                    st.session_state.ticket_verified = True
+                    st.session_state.entry_view = "artists"
+                    st.rerun()
+                else:
+                    st.error("Ticket not recognized. For this demo, enter TICKET-0000.")
+            if st.button("Back", type="secondary"):
+                st.session_state.entry_view = "welcome"
+                st.rerun()
+        elif st.session_state.entry_view == "artists":
+            st.markdown(
+                """<div class="squad-card">
+                    <span class="badge green-badge">STEP 2 · VIBE PROFILE</span>
+                    <h2 style="margin:10px 0 4px 0;">Pick your favorite artists</h2>
+                    <p style="color:#94A3B8; font-size:0.90rem; margin-bottom:0;">
+                        Choose up to 3 artists to build your squad compatibility score.
+                    </p>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+            with st.form("artist_form"):
+                member_name = st.text_input("Your name", placeholder="e.g. Alex")
+                favorites = st.multiselect(
+                    "Choose up to 3 artists", ARTISTS_POOL, max_selections=3
+                )
+                joined = st.form_submit_button("Join the squad", type="primary")
+            if joined:
+                if not member_name.strip():
+                    st.error("Add your name to join the squad.")
+                elif not favorites:
+                    st.error("Choose at least one favorite artist.")
+                else:
+                    st.session_state.members.append(
+                        {"name": member_name.strip(), "paid": True, "artists": favorites}
+                    )
+                    st.session_state.ticket_verified = False
+                    st.session_state.entry_view = "squad"
+                    st.rerun()
+            if st.button("Back to ticket", type="secondary"):
+                st.session_state.entry_view = "ticket"
+                st.rerun()
+
+
 def main() -> None:
     """Entry point for the SQ△D Streamlit application."""
     init_state()
     inject_custom_css()
+
+    if st.session_state.entry_view != "squad":
+        render_entry_flow()
+        return
 
     stats = get_squad_stats(st.session_state.members)
     festival, meta = render_header(stats)
