@@ -1,11 +1,9 @@
 
 import html
-import ipaddress
 import os
 import random
 import re
 import secrets
-import socket
 import threading
 import textwrap
 import time
@@ -94,7 +92,7 @@ def sync_from_shared() -> None:
             st.session_state.members = [dict(member, artists=list(member["artists"])) for member in squad["members"]]
 
 
-def sync_to_shared() -> None:
+def sync_to_shared(include_members: bool = False) -> None:
     """Persist this session's editable squad fields for invitees and owners."""
     registry = get_shared_registry()
     squad_id = st.session_state.get("squad_id", "default")
@@ -102,46 +100,29 @@ def sync_to_shared() -> None:
         squad = registry["squads"].get(squad_id)
         if squad:
             squad["name"] = st.session_state.get("squad_name", squad["name"])
-            squad["members"] = [dict(member, artists=list(member["artists"])) for member in st.session_state.get("members", squad["members"])]
+            if include_members:
+                squad["members"] = [dict(member, artists=list(member["artists"])) for member in st.session_state.get("members", squad["members"])]
 
 
 def make_invite_link(token: str) -> str:
-    """Build a shareable invite URL from the configured, current, or LAN origin."""
-    configured_url = os.environ.get("SQAD_PUBLIC_URL", "").strip()
-    if configured_url:
-        current_url = configured_url
+    """Build a local invite URL using the running app's port."""
+    public_url = os.environ.get("SQAD_PUBLIC_URL", "").strip()
+    if public_url:
+        parts = urlsplit(public_url)
+        base_url = urlunsplit((parts.scheme or "https", parts.netloc, parts.path or "/", "", ""))
     else:
         try:
-            context_url = st.context.url
-            current_url = str(context_url) if context_url else "http://localhost:8501/"
-        except Exception:
-            current_url = "http://localhost:8501/"
-
-    parts = urlsplit(current_url)
-    scheme = parts.scheme or "http"
-    netloc = parts.netloc or "localhost:8501"
-    host = parts.hostname or ""
-    if not configured_url and host.casefold() in {"localhost", "127.0.0.1", "::1"}:
-        lan_ip = get_local_network_ip()
-        if lan_ip:
-            port = f":{parts.port}" if parts.port else ":8501"
-            netloc = f"{lan_ip}{port}"
-    origin_and_path = urlunsplit((scheme, netloc, parts.path or "/", "", ""))
-    return f"{origin_and_path}?invite={quote(token)}"
-
-
-def get_local_network_ip() -> str | None:
-    """Return a private IPv4 address that other devices on the LAN can reach."""
-    try:
-        addresses = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM)
-    except OSError:
-        return None
-    for address in addresses:
-        candidate = address[4][0]
-        ip = ipaddress.ip_address(candidate)
-        if ip.is_private and not ip.is_loopback and not ip.is_link_local:
-            return candidate
-    return None
+            parts = urlsplit(str(st.context.url))
+            port = parts.port
+        except (AttributeError, RuntimeError, ValueError):
+            port = None
+        if port is None:
+            try:
+                port = int(os.environ.get("STREAMLIT_SERVER_PORT", "8501"))
+            except ValueError:
+                port = 8501
+        base_url = f"http://localhost:{port}/"
+    return f"{base_url}?invite={quote(token)}"
 
 
 def get_ticket_price_for_purchase(members: list[dict]) -> int:
@@ -191,6 +172,7 @@ def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
     st.session_state.last_squad_name = clean_name
     st.session_state.members = [dict(owner, artists=list(owner["artists"]))]
     st.session_state.is_squad_owner = True
+    st.session_state.current_member_id = owner["id"]
     st.session_state.active_section = "Squad Meter"
     st.session_state.entry_view = "squad"
     return squad_id
@@ -262,8 +244,10 @@ def join_with_ticket(ticket_code: str, member_name: str, favorites: list[str]) -
         if len(squad["members"]) >= 6:
             return False, "This squad is full. A squad can have up to 6 members."
         ticket_price = get_ticket_price_for_purchase(squad["members"])
-        squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
+        member_id = secrets.token_urlsafe(8)
+        squad["members"].append({"id": member_id, "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
         registry["used_tickets"].add(code)
+        st.session_state.current_member_id = member_id
         return True, ""
 
 
@@ -286,6 +270,7 @@ def join_from_invite(token: str, member_name: str, favorites: list[str], ticket_
             if not member or member.get("invite_claimed"):
                 return False, "This reserved spot has already been claimed.", None
             member.update({"name": member_name.strip(), "artists": list(favorites), "invite_claimed": True})
+            st.session_state.current_member_id = member["id"]
         else:
             code = ticket_code.strip().upper()
             if code not in squad["ticket_inventory"]:
@@ -295,8 +280,10 @@ def join_from_invite(token: str, member_name: str, favorites: list[str], ticket_
             if len(squad["members"]) >= 6:
                 return False, "This squad is full. A squad can have up to 6 members.", None
             ticket_price = get_ticket_price_for_purchase(squad["members"])
-            squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
+            member_id = secrets.token_urlsafe(8)
+            squad["members"].append({"id": member_id, "name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
             registry["used_tickets"].add(code)
+            st.session_state.current_member_id = member_id
         st.session_state.squad_id = squad_id
         st.session_state.is_squad_owner = False
         st.session_state.entry_view = "squad"
@@ -304,6 +291,23 @@ def join_from_invite(token: str, member_name: str, favorites: list[str], ticket_
         st.session_state.members = [dict(item, artists=list(item["artists"])) for item in squad["members"]]
         st.query_params.clear()
         return True, "", squad["name"]
+
+
+def mark_member_paid(squad_id: str, member_id: str) -> bool:
+    """Mark only the signed-in guest's own reserved ticket as paid."""
+    registry = get_shared_registry()
+    with registry["lock"]:
+        squad = registry["squads"].get(squad_id)
+        if not squad:
+            return False
+        member = next((item for item in squad["members"] if item.get("id") == member_id), None)
+        if not member or member.get("paid"):
+            return False
+        member["paid"] = True
+        member["paid_at"] = time.time()
+        if member.get("ticket_code"):
+            registry["used_tickets"].add(member["ticket_code"])
+        return True
 
 RO_TEXT = {
     "Squad sections": "Secțiuni squad", "Squad Meter": "Panoul squad", "Vibe Card": "Card de vibe",
@@ -322,6 +326,7 @@ RO_TEXT = {
     "✔ Confirm All Payments": "✔ Confirmă toate plățile", "↺ Reset": "↺ Reset",
     "Squad Roster": "Lista squad-ului", "members": "membri", "PAID": "PLĂTITE",
     "RESERVED": "REZERVAT", "Pay": "Plătește", "SQUAD METER:": "PROGRES SQUAD:",
+    "↻ Refresh squad": "↻ Reîmprospătează squad-ul",
     "SQUAD METER": "PROGRES SQUAD", "Reserved ticket price:": "Prețul biletului rezervat:",
     "Ticket price:": "Prețul biletului:", "Add a friend to reserve a ticket for 72 hours.": "Adaugă un prieten pentru a-i rezerva un bilet timp de 72 de ore.",
     "Maximum squad tier reached! Every perk is active.": "Ai atins nivelul maxim al squad-ului! Toate beneficiile sunt active.",
@@ -531,6 +536,8 @@ def init_state() -> None:
         st.session_state.pending_ticket_code = ""
     if "join_invite_token" not in st.session_state:
         st.session_state.join_invite_token = ""
+    if "current_member_id" not in st.session_state:
+        st.session_state.current_member_id = None
 
 
 def on_squad_name_change() -> None:
@@ -1301,6 +1308,24 @@ div[data-baseweb="select"] > div {{
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease !important;
 }}
 
+div[data-testid="stMultiSelect"] [data-baseweb="select"] > div {{
+    min-height: 40px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+}}
+
+div[data-testid="stMultiSelect"] [data-baseweb="tag"] {{
+    max-height: 23px !important;
+    font-size: 0.76rem !important;
+    line-height: 1.1 !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+}}
+
+div[data-baseweb="popover"] [role="listbox"] {{
+    max-height: 180px !important;
+}}
+
 div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:hover {{
     border-color: rgba(240, 0, 212, 0.58) !important;
     background-color: #0F141C !important;
@@ -1313,24 +1338,6 @@ div[data-baseweb="input"] > div:focus-within {{
     box-shadow: 0 0 0 2px rgba(240, 0, 212, 0.24), 0 0 20px rgba(240, 0, 212, 0.14) !important;
 }}
 
-/* Turn text input red ONLY when there is nothing inside the box */
-div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown) {{
-    border-color: #EF4444 !important;
-    background-color: rgba(239, 68, 68, 0.08) !important;
-    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.24) !important;
-}}
-
-div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown):hover {{
-    border-color: #F87171 !important;
-    background-color: rgba(239, 68, 68, 0.11) !important;
-}}
-
-div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown):focus-within {{
-    border-color: #EF4444 !important;
-    background-color: rgba(239, 68, 68, 0.11) !important;
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28), 0 0 18px rgba(239, 68, 68, 0.16) !important;
-}}
-
 div[data-testid="stTextInput"] input[data-testid="stTextInputField"],
 div[data-baseweb="input"] input {{
     color: #F8FAFC !important;
@@ -1341,10 +1348,6 @@ div[data-baseweb="input"] input {{
     letter-spacing: 0.02em !important;
 }}
 
-div[data-testid="stTextInput"] input[data-testid="stTextInputField"]:placeholder-shown {{
-    caret-color: #EF4444 !important;
-}}
-
 div[data-testid="stTextInput"] input[data-testid="stTextInputField"]::placeholder {{
     color: #64748B !important;
     font-weight: 500 !important;
@@ -1353,10 +1356,6 @@ div[data-testid="stTextInput"] input[data-testid="stTextInputField"]::placeholde
 div[data-testid="stTextInput"] [data-testid="stTextInputIcon"] {{
     color: {ACCENT_COLOR} !important;
     transition: color 0.2s ease !important;
-}}
-
-div[data-testid="stTextInput"] div[data-testid="stTextInputRootElement"]:has(input[data-testid="stTextInputField"]:placeholder-shown) [data-testid="stTextInputIcon"] {{
-    color: #EF4444 !important;
 }}
 
 div[data-testid="stTextInput"] [data-testid="InputInstructions"] {{
@@ -1584,7 +1583,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                 "text-transform:uppercase; letter-spacing:0.08em; margin:8px 0 6px 0;'>Owner Controls</div>",
                 unsafe_allow_html=True,
             )
-            b1, b2 = st.columns([1.25, 1.25])
+            b1, b2, b3 = st.columns([1.05, 1.05, 1.25])
             with b1:
                 reservation_price = meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
                 if st.button("Reserve", disabled=len(st.session_state.members) >= 6):
@@ -1594,10 +1593,14 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                     else:
                         st.rerun()
             with b2:
+                if st.button("↻ Refresh squad"):
+                    # The next script run syncs shared state before any widgets render.
+                    st.rerun()
+            with b3:
                 if st.button("✔ Confirm All Payments"):
                     for member in st.session_state.members:
                         member["paid"] = True
-                    sync_to_shared()
+                    sync_to_shared(include_members=True)
                     st.rerun()
         st.markdown(
             f"<div style='margin:16px 0 10px 0; font-family:Space Grotesk,sans-serif; font-weight:700; font-size:1.05rem;'>"
@@ -1619,7 +1622,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                 else f"<span class='badge yellow-badge'>RESERVED · {member_ticket_price} RON</span>"
             )
             member_share_link = None
-            if member.get("invite_token") and not member.get("invite_claimed"):
+            if member.get("invite_token"):
                 member_share_link = make_invite_link(member["invite_token"])
             chips_html = "".join(
                 f"<span class='artist-chip'>{html.escape(artist)}</span>"
@@ -1651,10 +1654,13 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                         st.caption("Copy this link and send it to your guest.")
                         st.code(member_share_link, language="text")
             with action_col:
-                if not is_paid:
+                is_current_guest = (
+                    not st.session_state.is_squad_owner
+                    and member.get("id") == st.session_state.current_member_id
+                )
+                if not is_paid and is_current_guest:
                     if st.button("Pay", key=f"pay_{idx}", type="secondary"):
-                        st.session_state.members[idx]["paid"] = True
-                        sync_to_shared()
+                        mark_member_paid(st.session_state.squad_id, member["id"])
                         st.rerun()
 
     with c2:
@@ -2290,8 +2296,8 @@ def render_entry_flow() -> None:
         elif st.session_state.entry_view == "create":
             st.markdown("### Set up your squad")
             with st.form("create_squad_form"):
-                new_squad_name = st.text_input("Squad name", value="My Squad", max_chars=28)
-                owner_name = st.text_input("Your name", value="You")
+                new_squad_name = st.text_input("Squad name", placeholder="My Squad", max_chars=28)
+                owner_name = st.text_input("Your name", placeholder="You")
                 owner_artists = st.multiselect(
                     "Choose up to 3 favorite artists (optional)",
                     ARTISTS_POOL,
@@ -2425,22 +2431,10 @@ def render_entry_flow() -> None:
                 st.rerun()
 
 
-def main() -> None:
-    """Entry point for the SQ△D Streamlit application."""
-    install_localization_wrappers()
-    init_state()
-    invite_token = st.query_params.get("invite")
-    if invite_token and st.session_state.entry_view != "squad":
-        st.session_state.join_invite_token = str(invite_token)
-        st.session_state.entry_view = "invite"
-    if st.session_state.entry_view == "squad":
-        sync_from_shared()
-    inject_custom_css()
-
-    if st.session_state.entry_view != "squad":
-        render_entry_flow()
-        return
-
+@st.fragment(run_every="2s")
+def render_squad_dashboard() -> None:
+    """Render and periodically refresh the active squad for all members."""
+    sync_from_shared()
     stats = get_squad_stats(st.session_state.members)
     festival, meta = render_header(stats)
 
@@ -2453,7 +2447,23 @@ def main() -> None:
         render_mystery_drops_tab(stats)
     else:
         render_memory_capsule_tab(stats)
-    sync_to_shared()
+
+
+def main() -> None:
+    """Entry point for the SQ△D Streamlit application."""
+    install_localization_wrappers()
+    init_state()
+    invite_token = st.query_params.get("invite")
+    if invite_token and st.session_state.entry_view != "squad":
+        st.session_state.join_invite_token = str(invite_token)
+        st.session_state.entry_view = "invite"
+    inject_custom_css()
+
+    if st.session_state.entry_view != "squad":
+        render_entry_flow()
+        return
+
+    render_squad_dashboard()
 
 
 if __name__ == "__main__":

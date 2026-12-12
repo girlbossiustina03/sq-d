@@ -18,8 +18,10 @@ Requirements: Python 3.10+ and Streamlit.
 
 ```bash
 pip install streamlit
-streamlit run app.py
+streamlit run app.py --server.address 0.0.0.0 --server.port 8502
 ```
+
+Open the **Local URL** printed in the terminal (currently `http://localhost:8502`). Invite links use the port of the running app. Port 8501 is unavailable in this environment.
 
 ## Project files
 
