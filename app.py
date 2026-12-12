@@ -1,5 +1,7 @@
 
+import base64
 import html
+import io
 import random
 import re
 import secrets
@@ -8,6 +10,7 @@ import textwrap
 import time
 from urllib.parse import quote, urlsplit
 import streamlit as st
+from PIL import Image, ImageOps
 
 st.set_page_config(
     page_title="SQ△D | Beach, Please!",
@@ -2324,6 +2327,54 @@ def render_mystery_drops_tab(stats: dict) -> None:
         )
 
 
+def build_memory_reel_html(image_files) -> str:
+    """Build a lightweight, autoplaying photo reel from uploaded images."""
+    frames = []
+    for uploaded_image in image_files[:12]:
+        try:
+            uploaded_image.seek(0)
+            with Image.open(uploaded_image) as source:
+                photo = ImageOps.exif_transpose(source).convert("RGB")
+                photo.thumbnail((1440, 1000), Image.Resampling.LANCZOS)
+                buffer = io.BytesIO()
+                photo.save(buffer, format="JPEG", quality=82, optimize=True)
+            encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+            frames.append(f'<img src="data:image/jpeg;base64,{encoded}" alt="Squad memory">')
+        except Exception:
+            continue
+
+    if not frames:
+        return ""
+    count = len(frames)
+    interval = 3.2
+    duration = count * interval
+    layers = []
+    for index, frame in enumerate(frames):
+        delay = index * interval
+        layers.append(
+            f'<div class="frame" style="animation-delay:{delay:.1f}s">{frame}</div>'
+        )
+    return f"""<style>
+        * {{ box-sizing:border-box; }}
+        body {{ margin:0; background:#080a0f; color:#f8fafc; font-family:Arial,sans-serif; }}
+        .reel {{ position:relative; height:clamp(260px,48vw,480px); overflow:hidden; border-radius:18px;
+                 background:#080a0f; isolation:isolate; border:1px solid rgba(255,255,255,.12); }}
+        .frame {{ position:absolute; inset:0; opacity:0; animation:reel {duration:.1f}s infinite; }}
+        .frame img {{ width:100%; height:100%; display:block; object-fit:cover; animation:drift {interval:.1f}s ease-in-out infinite alternate; }}
+        .shade {{ position:absolute; inset:35% 0 0; z-index:2; background:linear-gradient(transparent,rgba(0,0,0,.78)); pointer-events:none; }}
+        .label {{ position:absolute; z-index:3; left:22px; bottom:22px; font-size:clamp(18px,3vw,28px); font-weight:800; letter-spacing:.04em; }}
+        .count {{ position:absolute; z-index:3; right:18px; top:16px; padding:7px 11px; border-radius:99px; background:rgba(0,0,0,.56); font-size:12px; }}
+        .progress {{ position:absolute; z-index:3; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.18); }}
+        .progress:after {{ content:''; display:block; height:100%; background:#F000D4; transform-origin:left; animation:progress {duration:.1f}s linear infinite; }}
+        @keyframes reel {{ 0% {{opacity:0}} 3% {{opacity:1}} 29% {{opacity:1}} 33% {{opacity:0}} 100% {{opacity:0}} }}
+        @keyframes drift {{ from {{transform:scale(1)}} to {{transform:scale(1.08)}} }}
+        @keyframes progress {{ from {{transform:scaleX(0)}} to {{transform:scaleX(1)}} }}
+    </style>
+    <div class="reel">{''.join(layers)}<div class="shade"></div>
+        <div class="label">SQUAD MEMORIES</div><div class="count">{count} PHOTOS · AUTOPLAY</div><div class="progress"></div>
+    </div>"""
+
+
 def render_memory_capsule_tab(stats: dict) -> None:
     """Render Tab 4: Post-festival Memory Capsule & 2027 Early Re-Lock."""
     st.markdown("### Squad Memory Capsule (Next-Year Retention)")
@@ -2404,10 +2455,12 @@ def render_memory_capsule_tab(stats: dict) -> None:
             if uploaded:
                 image_files = [f for f in uploaded if f.type.startswith("image/")]
                 if image_files:
-                    st.caption("Unlocked Squad Memories:")
-                    img_cols = st.columns(min(len(image_files), 3))
-                    for col, img in zip(img_cols, image_files[:3]):
-                        col.image(img, use_container_width=True)
+                    st.caption("Your squad photos are playing as an aftermovie reel:")
+                    reel_html = build_memory_reel_html(image_files)
+                    if reel_html:
+                        st.html(reel_html)
+                    if len(image_files) > 12:
+                        st.caption("The reel shows the first 12 photos.")
         else:
             st.markdown(
                 f"""
