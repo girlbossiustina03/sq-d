@@ -77,7 +77,7 @@ def inject_custom_css() -> None:
     st.markdown(
         f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700;800&family=Syne:wght@600;700;800&display=swap');
 
 :root {{
     --neon-green: {NEON_GREEN};
@@ -379,36 +379,76 @@ h1, h2, h3, h4 {{
     margin: 6px 0;
 }}
 
-/* Streamlit Tabs Override */
+/* Streamlit Tabs Override (React Aria in Streamlit 1.68+ & BaseWeb fallback) */
+.stTabs [role="tablist"],
+.stTabs .react-aria-TabList,
 .stTabs [data-baseweb="tab-list"] {{
-    gap: 8px;
-    background: rgba(12, 15, 20, 0.9);
-    border: 1px solid {BORDER_SUBTLE};
-    border-radius: 14px;
-    padding: 6px;
-    margin-bottom: 14px;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: fit-content !important;
+    max-width: 100% !important;
+    margin: 0 auto 16px auto !important;
+    background: rgba(12, 15, 20, 0.9) !important;
+    border: 1px solid {BORDER_SUBTLE} !important;
+    border-radius: 14px !important;
+    padding: 6px 10px !important;
 }}
 
+.stTabs [role="tablist"]::after,
+.stTabs .react-aria-TabList::after {{
+    display: none !important;
+}}
+
+.stTabs [data-testid="stTab"],
+.stTabs [role="tab"],
 .stTabs [data-baseweb="tab"] {{
-    height: 42px;
-    border-radius: 10px;
-    padding: 0 16px;
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 600;
-    font-size: 0.90rem;
-    color: {TEXT_MUTED};
-    background: transparent;
-    border: none;
+    height: 42px !important;
+    border-radius: 10px !important;
+    padding: 0 18px !important;
+    font-family: 'Syne', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 0.92rem !important;
+    letter-spacing: 0.01em !important;
+    color: {TEXT_MUTED} !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    transition: all 0.18s ease !important;
 }}
 
+.stTabs [data-testid="stTab"] p,
+.stTabs [data-testid="stTab"] [data-testid="stMarkdownContainer"] p,
+.stTabs [role="tab"] p,
+.stTabs [data-baseweb="tab"] p {{
+    font-family: 'Syne', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 0.92rem !important;
+    letter-spacing: 0.01em !important;
+    color: inherit !important;
+    margin: 0 !important;
+}}
+
+.stTabs [data-testid="stTab"][data-hovered],
+.stTabs [role="tab"]:hover {{
+    color: #F8FAFC !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}}
+
+.stTabs [data-testid="stTab"][aria-selected="true"],
+.stTabs [data-testid="stTab"][data-selected="true"],
+.stTabs [role="tab"][aria-selected="true"],
 .stTabs [aria-selected="true"] {{
     background: rgba(71, 250, 47, 0.14) !important;
     color: {NEON_GREEN} !important;
     border: 1px solid rgba(71, 250, 47, 0.45) !important;
 }}
 
-.stTabs [data-baseweb="tab-highlight"] {{
-    display: none;
+.stTabs .react-aria-SelectionIndicator,
+.stTabs [data-baseweb="tab-highlight"],
+.stTabs [data-baseweb="tab-border"] {{
+    display: none !important;
 }}
 
 /* Buttons */
@@ -447,6 +487,10 @@ div.stButton > button[kind="secondary"]:hover {{
 }}
 
 /* Inputs & Selectbox */
+div[data-testid="stWidgetLabel"] p {{
+    color: #CBD5E1 !important;
+}}
+
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div {{
     background-color: {SURFACE_1} !important;
@@ -455,8 +499,14 @@ div[data-baseweb="select"] > div {{
     color: #F8FAFC !important;
 }}
 
+div[data-baseweb="input"] > div:focus-within {{
+    border-color: {NEON_GREEN} !important;
+    box-shadow: 0 0 0 1px rgba(71, 250, 47, 0.35) !important;
+}}
+
 div[data-baseweb="input"] input {{
     color: #F8FAFC !important;
+    caret-color: {NEON_GREEN} !important;
     font-family: 'Space Grotesk', sans-serif !important;
     font-weight: 600 !important;
 }}
@@ -584,8 +634,11 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
     c1, c2 = st.columns([1.25, 1], gap="large")
 
     with c1:
-        st.session_state.squad_name = st.text_input(
-            "Squad Name", st.session_state.squad_name, max_chars=28
+        st.text_input(
+            "Squad Name",
+            key="squad_name",
+            max_chars=28,
+            placeholder="Enter your squad name...",
         )
 
         st.markdown(
@@ -828,6 +881,8 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         )
 
         if st.button("📲 Generate Unique Invite Link"):
+            st.session_state.invite_link = f"https://sqad.live/join/{slug}-vip26"
+        elif st.session_state.invite_link:
             st.session_state.invite_link = f"https://sqad.live/join/{slug}-vip26"
 
         if st.session_state.invite_link:
@@ -1134,11 +1189,11 @@ def main() -> None:
 
     tabs = st.tabs(
         [
-            "1. △ Squad Meter & Split-Lock",
-            "2. ◈ Vibe Card (Wrapped)",
-            "3. ❖ Mystery Drops",
-            "4. ◉ Memory Capsule",
-            "5. ⚡ Organizer ROI (Admin)",
+            "1. Squad Meter & Split-Lock",
+            "2. Vibe Card (Wrapped)",
+            "3. Mystery Drops",
+            "4. Memory Capsule",
+            "5. Organizer ROI (Admin)",
         ]
     )
 
