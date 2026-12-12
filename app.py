@@ -1,5 +1,7 @@
 import html
 import random
+import textwrap
+import time
 import streamlit as st
 
 st.set_page_config(
@@ -18,9 +20,9 @@ BORDER_SUBTLE = "#232A36"
 TEXT_MUTED = "#94A3B8"
 
 FESTIVAL_META = {
-    "BEACH, PLEASE! 2026": {
+    "BEACH, PLEASE! 2027": {
         "location": "COSTINEȘTI, RO",
-        "dates": "JULY 2026",
+        "dates": "JULY 2027",
         "wave_price": 799,
         "locked_price": 649,
         "vibe": "RAGE & COASTAL TRAP",
@@ -214,7 +216,36 @@ h1, h2, h3, h4 {{
     white-space: nowrap;
 }}
 
+.st-key-bp_topbar [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"] {{
+    width: 100% !important;
+    align-items: center !important;
+}}
+
+.st-key-bp_topbar [data-testid="stColumn"]:nth-child(2) [data-testid="stElementContainer"],
+.st-key-bp_topbar [data-testid="stRadio"] {{
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    align-items: center !important;
+}}
+
+.st-key-bp_topbar [data-testid="stColumn"]:last-child [data-testid="stVerticalBlock"] {{
+    width: 100% !important;
+    align-items: flex-end !important;
+}}
+
+.st-key-bp_topbar [data-testid="stColumn"]:last-child [data-testid="stElementContainer"],
+.st-key-bp_topbar [data-testid="stColumn"]:last-child .stButton {{
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    width: 100% !important;
+}}
+
 .st-key-bp_topbar div.stButton > button {{
+    width: auto !important;
     height: 34px !important;
     min-height: 34px !important;
     border-radius: 999px !important;
@@ -308,23 +339,26 @@ h1, h2, h3, h4 {{
 }}
 
 .st-key-bp_topbar div[role="radiogroup"] {{
-    justify-content: center;
-    align-items: center;
-    gap: 4px;
-    min-height: 36px;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    flex-wrap: nowrap;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 4px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    flex-wrap: nowrap !important;
 }}
 .st-key-bp_topbar div[role="radiogroup"] label {{
-    height: 36px;
-    display: inline-flex;
-    align-items: center;
-    border: 0;
-    border-radius: 999px;
-    padding: 0 13px;
-    margin: 0;
+    height: 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    padding: 0 13px !important;
+    margin: 0 !important;
     background: transparent;
     font-family: 'Inter', sans-serif;
     font-size: 13px;
@@ -334,15 +368,12 @@ h1, h2, h3, h4 {{
     color: rgba(255, 255, 255, 0.68);
     transition: color 0.18s ease, background-color 0.18s ease;
 }}
-.st-key-bp_topbar div[role="radiogroup"] label > div:first-child {{
-    position: absolute !important;
-    opacity: 0 !important;
-    width: 0 !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    pointer-events: none !important;
-    overflow: hidden !important;
+.st-key-bp_topbar div[role="radiogroup"] label[data-testid="stRadioOption"] > div > div:first-child,
+.st-key-bp_topbar div[role="radiogroup"] label > div:first-child:not(:has([data-testid="stMarkdownContainer"])) {{
+    display: none !important;
+}}
+.st-key-bp_topbar div[role="radiogroup"] label[data-testid="stRadioOption"] > div {{
+    gap: 0 !important;
 }}
 .st-key-bp_topbar div[role="radiogroup"] label p {{
     font-family: 'Inter', sans-serif !important;
@@ -355,7 +386,8 @@ h1, h2, h3, h4 {{
     color: #FFFFFF;
     background: rgba(255, 255, 255, 0.07);
 }}
-.st-key-bp_topbar div[role="radiogroup"] label:has(input:checked) {{
+.st-key-bp_topbar div[role="radiogroup"] label:has(input:checked),
+.st-key-bp_topbar div[role="radiogroup"] label[data-selected="true"] {{
     color: {NEON_GREEN};
     background: rgba(71, 250, 47, 0.14);
     box-shadow: inset 0 0 0 1px rgba(71, 250, 47, 0.35);
@@ -858,7 +890,7 @@ section[data-testid="stFileUploaderDropzone"] {{
         padding: 10px 14px;
     }}
     .st-key-bp_topbar div[role="radiogroup"] {{
-        flex-wrap: wrap;
+        flex-wrap: wrap !important;
     }}
     .kpi-strip {{
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -903,12 +935,12 @@ def get_squad_stats(members: list[dict]) -> dict:
 def render_header(stats: dict) -> tuple[str, dict]:
     """Render the Beach, Please!-style pill top bar and centered squad summary."""
     with st.container(key="bp_topbar"):
-        brand_col, menu_col, action_col = st.columns([1.3, 3.25, 0.85], vertical_alignment="center")
+        brand_col, menu_col, action_col = st.columns([1.3, 3.0, 1.3], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
                     <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
-                    <span class="bp-brand-tag">BEACH, PLEASE! 2026</span>
+                    <span class="bp-brand-tag">BEACH, PLEASE! 2027</span>
                 </div>""",
                 unsafe_allow_html=True,
             )
@@ -921,10 +953,10 @@ def render_header(stats: dict) -> tuple[str, dict]:
                 key="active_section",
             )
         with action_col:
-            if st.button("Login", key="topbar_login_btn", use_container_width=True):
+            if st.button("Login", key="topbar_login_btn"):
                 st.session_state.entry_view = "welcome"
                 st.rerun()
-    festival = "BEACH, PLEASE! 2026"
+    festival = "BEACH, PLEASE! 2027"
     meta = FESTIVAL_META[festival]
 
     safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
@@ -951,11 +983,11 @@ def render_header(stats: dict) -> tuple[str, dict]:
 
 
 def render_squad_meter_tab(stats: dict, meta: dict) -> None:
-    """Render Tab 1: Squad roster management, Split-Lock meter, and perk tiers."""
-    st.markdown("### Squad Mission & Split-Lock Pricing", help=None)
+    """Render the squad roster, reservation timer, and milestone perks."""
+    st.markdown("### Squad Mission & Ticket Timer", help=None)
     st.markdown(
         "<div style='text-align:center; max-width:900px; margin:0 auto 18px;'>"
-        "Invite friends via one link. Spots reserve instantly for 48 hours while your Beach, Please! squad locks Early Bird pricing."
+        "Invite friends via one link. A reserved ticket stays on hold for 48 hours."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -1009,7 +1041,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
         )
         b1, b2, b3 = st.columns([1.25, 1.25, 0.7])
         with b1:
-            if st.button("+ Friend Reserves Spot"):
+            if st.button("+ Friend Reserves Spot", disabled=len(st.session_state.members) >= 6):
                 new_name = (
                     f"{random.choice(FRIEND_NAMES)} #{len(st.session_state.members) + 1}"
                 )
@@ -1018,6 +1050,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                         "name": new_name,
                         "paid": False,
                         "artists": random.sample(ARTISTS_POOL, 3),
+                        "reserved_until": time.time() + 48 * 3600,
                     }
                 )
                 st.rerun()
@@ -1042,14 +1075,14 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
         for idx, member in enumerate(st.session_state.members):
             is_paid = member["paid"]
             accent = NEON_GREEN if is_paid else NEON_YELLOW
-            initials = "".join(part[0] for part in member["name"].split()[:2]).upper()
+            member_number = str(idx + 1)
             current_ticket_price = (
                 meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
             )
             status_html = (
                 f"<span class='badge green-badge'>PAID · {meta['locked_price']} RON</span>"
                 if is_paid
-                else f"<span class='badge yellow-badge'>RESERVED · {current_ticket_price} RON · 47:59:12 LEFT</span>"
+                else f"<span class='badge yellow-badge'>RESERVED · {current_ticket_price} RON</span>"
             )
             chips_html = "".join(
                 f"<span class='artist-chip'>{html.escape(artist)}</span>"
@@ -1064,7 +1097,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 <div class="member-row" style="border-left: 4px solid {accent};">
     <div style="display:flex; align-items:center; gap:13px; min-width:0;">
         <div class="member-avatar" style="background:rgba(255,255,255,0.06); color:{accent}; border:1px solid {accent};">
-            {html.escape(initials)}
+            {member_number}
         </div>
         <div style="min-width:0;">
             <div style="font-weight:700; font-size:0.98rem; color:#F8FAFC;">{safe_name}</div>
@@ -1080,10 +1113,6 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                 if not is_paid:
                     if st.button("Pay", key=f"pay_{idx}", type="secondary"):
                         st.session_state.members[idx]["paid"] = True
-                        st.rerun()
-                elif idx >= 2:
-                    if st.button("Remove", key=f"rm_{idx}", type="secondary"):
-                        st.session_state.members.pop(idx)
                         st.rerun()
 
     with c2:
@@ -1108,26 +1137,58 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             else f"Add <b>{remaining_for_max} more confirmed friend{'s' if remaining_for_max > 1 else ''}</b> to unlock all squad rewards."
         )
 
-        st.markdown(
-            f"""
-<div class="squad-card squad-card-neon">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-        <span class="badge yellow-badge">⏳ SPLIT &amp; LOCK ACTIVE: 47H 58M</span>
-        <span style="font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN}; font-weight:700;">SAVE {savings_per_ticket} RON / TICKET</span>
-    </div>
-    <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{NEON_GREEN};">{paid_count} / 6</span> PAID</h2>
-    <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
-        Ticket price locked at <b>{meta['locked_price']} RON</b> instead of <s>{meta['wave_price']} RON</s> Wave 3.
-    </p>
-    <div class="meter-slots">{''.join(slots_html)}</div>
-    <div style="font-size:0.82rem; color:{TEXT_MUTED}; margin-top:6px;">{sub_msg}</div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
+        def _render_squad_meter_card() -> None:
+            deadlines = [
+                m.get("reserved_until")
+                for m in st.session_state.members
+                if not m["paid"] and m.get("reserved_until") is not None
+            ]
+            if deadlines:
+                remaining_secs = max(0, int(min(deadlines) - time.time()))
+                hours, rem = divmod(remaining_secs, 3600)
+                minutes, seconds = divmod(rem, 60)
+                timer_badge_html = (
+                    f"<span class='badge yellow-badge'>⏳ RESERVED TICKET: {hours:02d}:{minutes:02d}:{seconds:02d} LEFT</span>"
+                )
+                header_justify = "space-between"
+            else:
+                timer_badge_html = ""
+                header_justify = "flex-end"
 
-        st.markdown("#### Squad Milestone Perks (Vertical Tier Locks)")
-        st.caption("Press any lock below to inspect the tier and see the rewards you have unlocked.")
+            savings_badge_html = (
+                ""
+                if deadlines
+                else f"<span style='font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{NEON_GREEN}; font-weight:700;'>SAVE {savings_per_ticket} RON / TICKET</span>"
+            )
+
+            card_html = textwrap.dedent(
+                f"""\
+                <div class="squad-card squad-card-neon">
+                    <div style="display:flex; justify-content:{header_justify}; align-items:center; flex-wrap:wrap; gap:8px;">
+                        {timer_badge_html}
+                        {savings_badge_html}
+                    </div>
+                    <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{NEON_GREEN};">{paid_count} / 6</span> PAID</h2>
+                    <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
+                        {f"Reserved ticket price: <b>{meta['locked_price']} RON</b>." if reserved_count else f"Ticket price: <b>{meta['wave_price']} RON</b>. Add a friend to reserve a ticket for 48 hours."}
+                    </p>
+                    <div class="meter-slots">{''.join(slots_html)}</div>
+                    <div style="font-size:0.82rem; color:{TEXT_MUTED}; margin-top:6px;">{sub_msg}</div>
+                </div>"""
+            )
+            st.html(card_html)
+
+        if reserved_count > 0:
+            @st.fragment(run_every=1)
+            def _live_squad_meter_card() -> None:
+                _render_squad_meter_card()
+
+            _live_squad_meter_card()
+        else:
+            _render_squad_meter_card()
+
+        st.markdown("#### Squad Milestone Perks")
+        st.caption("Open a tier to see the rewards your squad can unlock.")
 
         tiers = [
             (
@@ -1146,7 +1207,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             if unlocked:
                 unlocked_tiers.append(title)
 
-            lock_icon = "🔓" if unlocked else "🔒"
+            lock_icon = "✓" if unlocked else "○"
             status_text = "UNLOCKED" if unlocked else f"NEED {req - paid_count} MORE"
             caret = "▾" if is_open else "▸"
             btn_label = f"{lock_icon}  {title}  ·  {status_text}  {caret}"
@@ -1235,7 +1296,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
 <div class="wrapped-poster">
     <div style="display:flex; justify-content:space-between; font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; letter-spacing:0.12em;">
         <span>{html.escape(festival)}</span>
-        <span>PASS #2026</span>
+        <span>PASS #2027</span>
     </div>
     <h1 style="font-size:2.35rem; margin:16px 0 12px 0; letter-spacing:-0.03em;">SQ<span style="color:{NEON_YELLOW};">△</span>D WRAPPED</h1>
     <div style="background:{NEON_GREEN}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
@@ -1607,12 +1668,12 @@ def render_organizer_roi_tab() -> None:
 def render_entry_flow() -> None:
     """Render the login/entry flow shown on fresh page load or when opening Login."""
     with st.container(key="bp_topbar"):
-        brand_col, spacer_col, action_col = st.columns([1.6, 2.7, 1.1], vertical_alignment="center")
+        brand_col, spacer_col, action_col = st.columns([1.4, 2.6, 1.4], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
                     <span class="bp-brand-mark">SQ<span class="brand-delta">△</span>D</span>
-                    <span class="bp-brand-tag">BEACH, PLEASE! 2026</span>
+                    <span class="bp-brand-tag">BEACH, PLEASE! 2027</span>
                 </div>""",
                 unsafe_allow_html=True,
             )
@@ -1622,14 +1683,14 @@ def render_entry_flow() -> None:
                 unsafe_allow_html=True,
             )
         with action_col:
-            if st.button("See my squad", key="topbar_skip_login_btn", use_container_width=True):
+            if st.button("See my squad", key="topbar_skip_login_btn"):
                 st.session_state.entry_view = "squad"
                 st.rerun()
 
     st.markdown(
         """<div class="hero-shell" style="max-width:760px; margin:14px auto 12px auto;">
             <h1 class="brand-wordmark">SQ<span class="brand-delta">△</span>D</h1>
-            <div class="brand-sub">Your Beach, Please! 2026 squad starts here</div>
+            <div class="brand-sub">Your Beach, Please! 2027 squad starts here</div>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -1698,7 +1759,9 @@ def render_entry_flow() -> None:
                 )
                 joined = st.form_submit_button("Join the squad", type="primary")
             if joined:
-                if not member_name.strip():
+                if len(st.session_state.members) >= 6:
+                    st.error("This squad is full. A squad can have up to 6 members.")
+                elif not member_name.strip():
                     st.error("Add your name to join the squad.")
                 elif not favorites:
                     st.error("Choose at least one favorite artist.")
