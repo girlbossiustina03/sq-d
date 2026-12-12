@@ -540,21 +540,30 @@ def on_squad_name_change() -> None:
     sync_to_shared()
 
 
-@st.dialog("🎉")
 def show_tier_reward_dialog(title: str, reward: str) -> None:
-    """Show the claimed reward in a popup."""
+    """Render the claimed reward in a fixed overlay with a Streamlit close control."""
+    st.button("×", key="reward_popup_close", on_click=close_tier_reward_dialog)
     st.markdown(
         f"""
-<div class="reward-popup">
-    <div class="reward-popup-mark">△</div>
-    <div class="reward-popup-eyebrow">REWARD CLAIMED</div>
-    <h2>{html.escape(title)}</h2>
-    <p>{html.escape(reward)}</p>
+<div class="reward-overlay">
+  <div class="reward-popup">
+    <div class="reward-popup-mark">🎉</div>
+    <div class="reward-popup-copy">
+      <div class="reward-popup-eyebrow">REWARD CLAIMED</div>
+      <h2>{html.escape(title)}</h2>
+      <p>{html.escape(reward)}</p>
+    </div>
     <div class="reward-popup-status"><span>✓</span> CLAIMED</div>
+  </div>
 </div>
 """,
         unsafe_allow_html=True,
     )
+
+
+def close_tier_reward_dialog() -> None:
+    """Dismiss the active reward overlay."""
+    st.session_state.pending_tier_reward = None
 
 
 def on_tier_button_click(req: int, title: str, reward: str, unlocked: bool) -> None:
@@ -583,6 +592,23 @@ def inject_custom_css() -> None:
     --surface-2: {SURFACE_2};
     --border-subtle: {BORDER_SUBTLE};
     --text-muted: {TEXT_MUTED};
+}}
+
+html,
+body,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"] {{
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}}
+
+@media (prefers-reduced-motion: reduce) {{
+    html,
+    body,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {{
+        scroll-behavior: auto;
+    }}
 }}
 
 /* App Shell & Atmosphere */
@@ -1396,72 +1422,113 @@ div[data-baseweb="popover"] > div {{
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 60px rgba(0,0,0,0.48) !important;
 }}
 
-[data-testid="stDialog"] [role="dialog"] {{
-    background: linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.035)), rgba(12,15,24,0.78) !important;
-    border: 1px solid rgba(255,255,255,0.16) !important;
-    border-radius: 22px !important;
-    backdrop-filter: blur(26px) saturate(175%);
-    -webkit-backdrop-filter: blur(26px) saturate(175%);
-    box-shadow: none !important;
-    filter: none !important;
-}}
-
-div[data-testid="stDialog"] {{
+.reward-overlay {{
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
     display: flex !important;
-    align-items: center !important;
+    align-items: flex-start !important;
     justify-content: center !important;
-    background: rgba(1, 2, 6, 0.46) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-    filter: none !important;
+    padding-top: 28px !important;
+    box-sizing: border-box !important;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
 }}
 
-div[data-testid="stDialog"] [role="dialog"] {{
-    position: relative !important;
-    width: min(88vw, 430px) !important;
-    background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.035) 48%), rgba(13,15,24,0.70) !important;
-    border: 1px solid rgba(255,255,255,0.20) !important;
-    border-radius: 26px !important;
-    padding: 6px !important;
+.reward-popup {{
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 460px;
+    max-width: 92vw;
+    min-height: 0;
+    padding: 14px 22px;
+    border-radius: 16px;
+    overflow: hidden;
+    text-align: left;
+    background: rgba(24,18,36,0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(240,0,212,0.35);
+    box-shadow: none;
+}}
+
+.reward-popup-mark {{
+    display: block;
+    flex: 0 0 auto;
+    margin: 0;
+    color: {NEON_YELLOW};
+    background: transparent;
+    font: 500 1.5rem/1 'Inter', sans-serif;
+}}
+
+.reward-popup-copy {{
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 28px;
+}}
+
+.reward-popup-eyebrow {{
+    color: {NEON_YELLOW};
+    font: 700 0.58rem/1.2 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+}}
+
+.reward-popup h2 {{
+    max-width: 100%;
+    margin: 2px 0 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.15 !important;
+    text-align: left !important;
+}}
+
+.reward-popup p {{
+    max-width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     margin: 0 auto !important;
-    inset: auto !important;
-    transform: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    box-shadow: none !important;
-    filter: none !important;
+    color: #D4D9E4;
+    font: 500 0.7rem/1.25 'Inter', sans-serif;
+    text-align: left;
 }}
 
-div[data-testid="stDialog"],
-div[data-testid="stDialog"] *,
-div[data-testid="stDialog"]::before,
-div[data-testid="stDialog"]::after,
-div[data-testid="stDialog"]::backdrop,
-div[data-testid="stDialog"] *::before,
-div[data-testid="stDialog"] *::after {{
-    box-shadow: none !important;
-    filter: none !important;
+.reward-popup-status {{
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 4px;
+    margin: 0;
+    padding: 4px 7px;
+    border: 1px solid rgba(240,0,212,0.34);
+    border-radius: 999px;
+    background: rgba(240,0,212,0.10);
+    color: #FFF;
+    font: 700 0.55rem 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
 }}
 
-div[data-testid="stDialog"] [role="dialog"] > div:first-child {{
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 32px !important;
-    padding: 0 42px !important;
-    margin: 0 !important;
+.reward-popup-status span {{
+    color: {NEON_YELLOW};
+    font-size: 0.72rem;
 }}
 
-div[data-testid="stDialog"] [role="dialog"] > div:first-child p {{
-    margin: 0 !important;
-    font-size: 0.96rem !important;
-    line-height: 1 !important;
+.st-key-reward_popup_close {{
+    position: fixed !important;
+    top: 34px !important;
+    left: calc(50% + 190px) !important;
+    z-index: 10001 !important;
+    width: 28px !important;
+    height: 28px !important;
 }}
 
-div[data-testid="stDialog"] button[aria-label="Close"] {{
-    display: grid !important;
-    place-items: center !important;
+.st-key-reward_popup_close button {{
     width: 28px !important;
     min-width: 28px !important;
     height: 28px !important;
@@ -1469,92 +1536,23 @@ div[data-testid="stDialog"] button[aria-label="Close"] {{
     padding: 0 !important;
     border: 0 !important;
     border-radius: 50% !important;
-    color: rgba(255,255,255,0.86) !important;
+    color: rgba(255,255,255,0.88) !important;
     background: transparent !important;
+    font-size: 1.15rem !important;
+    line-height: 1 !important;
     box-shadow: none !important;
-    transform: none !important;
 }}
 
-div[data-testid="stDialog"] button[aria-label="Close"]:hover {{
+.st-key-reward_popup_close button:hover {{
     color: #FFFFFF !important;
     background: rgba(255,255,255,0.10) !important;
-    box-shadow: none !important;
 }}
 
-div[data-testid="stDialog"] button[aria-label="Close"] svg {{
-    display: block !important;
-    width: 12px !important;
-    height: 12px !important;
-    margin: auto !important;
-}}
-
-.reward-popup {{
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 276px;
-    padding: 30px 28px 25px;
-    border-radius: 18px;
-    text-align: center;
-    background: radial-gradient(ellipse at 50% 0%, rgba(240,0,212,0.10), transparent 60%);
-    border: 0;
-    box-shadow: none;
-}}
-
-.reward-popup-mark {{
-    display: block;
-    width: auto;
-    height: auto;
-    margin: 0 auto 9px;
-    color: {NEON_YELLOW};
-    background: transparent;
-    font: 500 2.8rem/1 'Inter', sans-serif;
-    text-shadow: 0 0 18px rgba(250,213,47,0.24);
-}}
-
-.reward-popup-eyebrow {{
-    color: {NEON_YELLOW};
-    font: 700 0.72rem 'JetBrains Mono', monospace;
-    letter-spacing: 0.15em;
-}}
-
-.reward-popup h2 {{
-    max-width: 100%;
-    margin: 8px 0 9px !important;
-    font-size: 1.35rem !important;
-    line-height: 1.25 !important;
-    text-align: center !important;
-}}
-
-.reward-popup p {{
-    max-width: 340px;
-    margin: 0 auto !important;
-    color: #D4D9E4;
-    font: 500 0.96rem/1.6 'Inter', sans-serif;
-    text-align: center;
-}}
-
-.reward-popup-status {{
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 17px;
-    padding: 7px 13px;
-    border: 1px solid rgba(240,0,212,0.34);
-    border-radius: 999px;
-    background: rgba(240,0,212,0.10);
-    color: #FFF;
-    font: 700 0.73rem 'JetBrains Mono', monospace;
-    letter-spacing: 0.08em;
-}}
-
-.reward-popup-status span {{
-    color: {NEON_YELLOW};
-    font-size: 1rem;
+@media (max-width: 500px) {{
+    .st-key-reward_popup_close {{
+        left: auto !important;
+        right: calc(4vw + 6px) !important;
+    }}
 }}
 
 div[data-testid="stTextInput"] input[data-testid="stTextInputField"],
@@ -1650,6 +1648,66 @@ section[data-testid="stFileUploaderDropzone"] {{
 </style>
         """,
         unsafe_allow_html=True,
+    )
+    st.html(
+        """
+<script>
+(() => {
+  if (window.__sqadSmoothWheelInstalled) return;
+  window.__sqadSmoothWheelInstalled = true;
+
+  const states = new WeakMap();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const findScroller = (node) => {
+    for (let element = node instanceof Element ? node : null;
+         element && element !== document.body;
+         element = element.parentElement) {
+      const style = window.getComputedStyle(element);
+      if (/(auto|scroll)/.test(style.overflowY) &&
+          element.scrollHeight > element.clientHeight + 1) return element;
+    }
+    return document.scrollingElement || document.documentElement;
+  };
+
+  document.addEventListener('wheel', (event) => {
+    if (reducedMotion.matches || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const scroller = findScroller(event.target);
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    if (maxScroll <= 0) return;
+
+    let state = states.get(scroller);
+    const current = scroller.scrollTop;
+    const targetNow = state ? state.target : current;
+    const nextTarget = Math.max(0, Math.min(maxScroll, targetNow + event.deltaY * 1.15));
+    if (nextTarget === targetNow || (current <= 0 && event.deltaY < 0) ||
+        (current >= maxScroll && event.deltaY > 0)) return;
+
+    event.preventDefault();
+    if (!state) {
+      state = { target: current, frame: 0 };
+      states.set(scroller, state);
+    }
+    state.target = nextTarget;
+    if (state.frame) return;
+
+    const animate = () => {
+      const position = scroller.scrollTop;
+      const distance = state.target - position;
+      if (Math.abs(distance) < 0.6) {
+        scroller.scrollTop = state.target;
+        state.frame = 0;
+        states.delete(scroller);
+        return;
+      }
+      scroller.scrollTop = position + distance * 0.19;
+      state.frame = window.requestAnimationFrame(animate);
+    };
+    state.frame = window.requestAnimationFrame(animate);
+  }, { passive: false });
+})();
+</script>
+        """,
+        unsafe_allow_javascript=True,
     )
 
 
@@ -2019,7 +2077,6 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             pending_reward = st.session_state.pending_tier_reward
             if pending_reward and pending_reward[0] == req:
                 _, reward_title, reward_desc = pending_reward
-                st.session_state.pending_tier_reward = None
                 show_tier_reward_dialog(reward_title, reward_desc)
 
             if is_open:
@@ -2692,4 +2749,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
