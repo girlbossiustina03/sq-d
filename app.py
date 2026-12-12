@@ -1,8 +1,11 @@
 
 import html
+import ipaddress
+import os
 import random
 import re
 import secrets
+import socket
 import threading
 import textwrap
 import time
@@ -103,14 +106,49 @@ def sync_to_shared() -> None:
 
 
 def make_invite_link(token: str) -> str:
-    """Build an invite URL using the current app origin and invite query param."""
-    try:
-        current_url = str(st.context.url)
-    except Exception:
-        current_url = "http://localhost:8501/"
+    """Build a shareable invite URL from the configured, current, or LAN origin."""
+    configured_url = os.environ.get("SQAD_PUBLIC_URL", "").strip()
+    if configured_url:
+        current_url = configured_url
+    else:
+        try:
+            context_url = st.context.url
+            current_url = str(context_url) if context_url else "http://localhost:8501/"
+        except Exception:
+            current_url = "http://localhost:8501/"
+
     parts = urlsplit(current_url)
-    origin_and_path = urlunsplit((parts.scheme or "http", parts.netloc or "localhost:8501", parts.path or "/", "", ""))
+    scheme = parts.scheme or "http"
+    netloc = parts.netloc or "localhost:8501"
+    host = parts.hostname or ""
+    if not configured_url and host.casefold() in {"localhost", "127.0.0.1", "::1"}:
+        lan_ip = get_local_network_ip()
+        if lan_ip:
+            port = f":{parts.port}" if parts.port else ":8501"
+            netloc = f"{lan_ip}{port}"
+    origin_and_path = urlunsplit((scheme, netloc, parts.path or "/", "", ""))
     return f"{origin_and_path}?invite={quote(token)}"
+
+
+def get_local_network_ip() -> str | None:
+    """Return a private IPv4 address that other devices on the LAN can reach."""
+    try:
+        addresses = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_STREAM)
+    except OSError:
+        return None
+    for address in addresses:
+        candidate = address[4][0]
+        ip = ipaddress.ip_address(candidate)
+        if ip.is_private and not ip.is_loopback and not ip.is_link_local:
+            return candidate
+    return None
+
+
+def get_ticket_price_for_purchase(members: list[dict]) -> int:
+    """Capture the ticket tier in effect when a member purchases or reserves."""
+    meta = FESTIVAL_META["BEACH, PLEASE! 2027"]
+    paid_count = sum(1 for member in members if member.get("paid"))
+    return meta["locked_price"] if paid_count >= 2 else meta["wave_price"]
 
 
 def create_general_invite(squad_id: str) -> str:
@@ -122,6 +160,40 @@ def create_general_invite(squad_id: str) -> str:
             squad["general_invite"] = token
             registry["invites"][token] = {"squad_id": squad_id, "member_id": None, "ticket_code": None}
         return squad["general_invite"]
+
+
+def create_squad(squad_name: str, owner_name: str, artists: list[str]) -> str:
+    """Create a squad with its creator as the first paid member."""
+    registry = get_shared_registry()
+    squad_id = secrets.token_urlsafe(9)
+    display_owner_name = owner_name.strip()
+    if display_owner_name.casefold() != "you":
+        display_owner_name = f"{display_owner_name} (You)"
+    owner = {
+        "id": secrets.token_urlsafe(8),
+        "name": display_owner_name,
+        "paid": True,
+        "artists": list(artists),
+        "ticket_code": None,
+        "ticket_price": FESTIVAL_META["BEACH, PLEASE! 2027"]["wave_price"],
+    }
+    clean_name = squad_name.strip()
+    with registry["lock"]:
+        registry["squads"][squad_id] = {
+            "name": clean_name,
+            "members": [owner],
+            "ticket_inventory": list(DEMO_TICKET_CODES),
+            "general_invite": None,
+        }
+
+    st.session_state.squad_id = squad_id
+    st.session_state.squad_name = clean_name
+    st.session_state.last_squad_name = clean_name
+    st.session_state.members = [dict(owner, artists=list(owner["artists"]))]
+    st.session_state.is_squad_owner = True
+    st.session_state.active_section = "Squad Meter"
+    st.session_state.entry_view = "squad"
+    return squad_id
 
 
 def clear_expired_reservations(registry: dict, squad_id: str) -> None:
@@ -146,7 +218,7 @@ def clear_expired_reservations(registry: dict, squad_id: str) -> None:
         registry["invites"].pop(token, None)
 
 
-def reserve_owner_ticket(squad_id: str) -> tuple[dict | None, str | None]:
+def reserve_owner_ticket(squad_id: str, ticket_price: int) -> tuple[dict | None, str | None]:
     """Reserve one of the owner's available tickets and create its join link."""
     registry = get_shared_registry()
     with registry["lock"]:
@@ -157,7 +229,7 @@ def reserve_owner_ticket(squad_id: str) -> tuple[dict | None, str | None]:
         claimed_codes = {member.get("ticket_code") for member in squad["members"] if member.get("ticket_code")}
         available = next((code for code in squad["ticket_inventory"] if code not in claimed_codes and code not in registry["used_tickets"]), None)
         if available is None:
-            return None, "No unused ticket codes remain. Add valid ticket codes to the owner ticket bar."
+            return None, "No unreserved demo tickets remain for this squad."
         token = secrets.token_urlsafe(12)
         member_id = secrets.token_urlsafe(8)
         member = {
@@ -166,9 +238,10 @@ def reserve_owner_ticket(squad_id: str) -> tuple[dict | None, str | None]:
             "paid": False,
             "artists": [],
             "ticket_code": available,
+            "ticket_price": ticket_price,
             "invite_token": token,
             "invite_claimed": False,
-            "reserved_until": time.time() + 48 * 3600,
+            "reserved_until": time.time() + 72 * 3600,
         }
         squad["members"].append(member)
         registry["invites"][token] = {"squad_id": squad_id, "member_id": member_id, "ticket_code": available}
@@ -188,7 +261,8 @@ def join_with_ticket(ticket_code: str, member_name: str, favorites: list[str]) -
             return False, "That ticket has already been used or reserved."
         if len(squad["members"]) >= 6:
             return False, "This squad is full. A squad can have up to 6 members."
-        squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code})
+        ticket_price = get_ticket_price_for_purchase(squad["members"])
+        squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
         registry["used_tickets"].add(code)
         return True, ""
 
@@ -220,7 +294,8 @@ def join_from_invite(token: str, member_name: str, favorites: list[str], ticket_
                 return False, "That ticket has already been used or reserved.", None
             if len(squad["members"]) >= 6:
                 return False, "This squad is full. A squad can have up to 6 members.", None
-            squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code})
+            ticket_price = get_ticket_price_for_purchase(squad["members"])
+            squad["members"].append({"name": member_name.strip(), "paid": True, "artists": list(favorites), "ticket_code": code, "ticket_price": ticket_price})
             registry["used_tickets"].add(code)
         st.session_state.squad_id = squad_id
         st.session_state.is_squad_owner = False
@@ -239,7 +314,7 @@ RO_TEXT = {
     "Confirmed Roster": "Membri confirmați", "Paid": "Plătite", "pending": "în așteptare",
     "Perks &amp; Drops": "Beneficii și surprize", "Tiers Unlocked": "Niveluri Deblocate",
     "Squad Mission & Ticket Timer": "Misiunea squad-ului și timpul rezervării",
-    "Invite friends via one link. A reserved ticket stays on hold for 48 hours.": "Invită-ți prietenii printr-un singur link. Un bilet rezervat este păstrat timp de 48 de ore.",
+    "Invite friends via one link. A reserved ticket stays on hold for 72 hours.": "Invită-ți prietenii printr-un singur link. Un bilet rezervat este păstrat timp de 72 de ore.",
     "Your Squad Name": "Numele squad-ului", "Type your squad name and press Enter...": "Scrie numele squad-ului și apasă Enter...",
     "Squad name is empty — type a name and press Enter": "Numele squad-ului este gol — scrie un nume și apasă Enter",
     "Squad renamed to": "Numele squad-ului a fost schimbat în", "Active:": "Activ:", "Press Enter to rename": "Apasă Enter pentru a redenumi",
@@ -248,7 +323,7 @@ RO_TEXT = {
     "Squad Roster": "Lista squad-ului", "members": "membri", "PAID": "PLĂTITE",
     "RESERVED": "REZERVAT", "Pay": "Plătește", "SQUAD METER:": "PROGRES SQUAD:",
     "SQUAD METER": "PROGRES SQUAD", "Reserved ticket price:": "Prețul biletului rezervat:",
-    "Ticket price:": "Prețul biletului:", "Add a friend to reserve a ticket for 48 hours.": "Adaugă un prieten pentru a-i rezerva un bilet timp de 48 de ore.",
+    "Ticket price:": "Prețul biletului:", "Add a friend to reserve a ticket for 72 hours.": "Adaugă un prieten pentru a-i rezerva un bilet timp de 72 de ore.",
     "Maximum squad tier reached! Every perk is active.": "Ai atins nivelul maxim al squad-ului! Toate beneficiile sunt active.",
     "Add ": "Adaugă ", " more confirmed friend": " prieten(i) confirmat(ți) în plus",
     " to unlock all squad rewards.": " pentru a debloca toate recompensele squad-ului.",
@@ -452,8 +527,6 @@ def init_state() -> None:
         st.session_state.is_squad_owner = False
         if st.session_state.entry_view == "squad":
             st.session_state.entry_view = "welcome"
-    if "owner_ticket_bar" not in st.session_state:
-        st.session_state.owner_ticket_bar = "\n".join(DEMO_TICKET_CODES)
     if "pending_ticket_code" not in st.session_state:
         st.session_state.pending_ticket_code = ""
     if "join_invite_token" not in st.session_state:
@@ -1458,7 +1531,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
     st.markdown("### Squad Mission & Ticket Timer", help=None)
     st.markdown(
         "<div style='text-align:center; max-width:900px; margin:0 auto 18px;'>"
-        "Invite friends via one link. A reserved ticket stays on hold for 48 hours."
+        "Invite friends via one link. A reserved ticket stays on hold for 72 hours."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -1506,30 +1579,16 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             )
 
         if st.session_state.is_squad_owner:
-            st.markdown("#### Owner Ticket Bar")
-            st.caption("Paste six valid ticket codes, one per line. Demo codes: TICKET-0000 through TICKET-0005.")
-            with st.form("owner_ticket_inventory_form"):
-                st.text_area("Ticket codes", key="owner_ticket_bar", height=112)
-                save_ticket_codes = st.form_submit_button("Save ticket codes")
-            if save_ticket_codes:
-                codes = [line.strip().upper() for line in st.session_state.owner_ticket_bar.splitlines() if line.strip()]
-                if len(codes) == 6 and len(set(codes)) == 6 and set(codes) == set(DEMO_TICKET_CODES):
-                    registry = get_shared_registry()
-                    with registry["lock"]:
-                        registry["squads"][st.session_state.squad_id]["ticket_inventory"] = codes
-                    st.success("All six ticket codes are valid and ready to reserve.")
-                else:
-                    st.error("Enter each valid code once: TICKET-0000 through TICKET-0005.")
-
             st.markdown(
                 f"<div style='font-family:JetBrains Mono,monospace; font-size:0.75rem; color:{TEXT_MUTED}; "
                 "text-transform:uppercase; letter-spacing:0.08em; margin:8px 0 6px 0;'>Owner Controls</div>",
                 unsafe_allow_html=True,
             )
-            b1, b2, b3 = st.columns([1.25, 1.25, 0.7])
+            b1, b2 = st.columns([1.25, 1.25])
             with b1:
-                if st.button("+ Reserve Ticket & Create Link", disabled=len(st.session_state.members) >= 6):
-                    _, error = reserve_owner_ticket(st.session_state.squad_id)
+                reservation_price = meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
+                if st.button("Reserve", disabled=len(st.session_state.members) >= 6):
+                    _, error = reserve_owner_ticket(st.session_state.squad_id, reservation_price)
                     if error:
                         st.error(error)
                     else:
@@ -1540,12 +1599,6 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                         member["paid"] = True
                     sync_to_shared()
                     st.rerun()
-            with b3:
-                if st.button("↺ Reset", type="secondary"):
-                    st.session_state.members = [dict(member, artists=list(member["artists"])) for member in DEFAULT_MEMBERS]
-                    sync_to_shared()
-                    st.rerun()
-
         st.markdown(
             f"<div style='margin:16px 0 10px 0; font-family:Space Grotesk,sans-serif; font-weight:700; font-size:1.05rem;'>"
             f"Squad Roster <span style='color:{TEXT_MUTED}; font-weight:500;'>({stats['total_count']} members)</span></div>",
@@ -1559,14 +1612,15 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
             current_ticket_price = (
                 meta["locked_price"] if stats["paid_count"] >= 2 else meta["wave_price"]
             )
+            member_ticket_price = member.get("ticket_price", current_ticket_price)
             status_html = (
-                f"<span class='badge green-badge'>PAID · {meta['locked_price']} RON</span>"
+                f"<span class='badge green-badge'>PAID · {member_ticket_price} RON</span>"
                 if is_paid
-                else f"<span class='badge yellow-badge'>RESERVED · {current_ticket_price} RON</span>"
+                else f"<span class='badge yellow-badge'>RESERVED · {member_ticket_price} RON</span>"
             )
+            member_share_link = None
             if member.get("invite_token") and not member.get("invite_claimed"):
-                member_link = html.escape(make_invite_link(member["invite_token"]), quote=True)
-                status_html += f"<br><a href='{member_link}' target='_blank' style='color:{ACCENT_COLOR}; font-size:0.72rem; font-weight:700;'>Open join link ↗</a>"
+                member_share_link = make_invite_link(member["invite_token"])
             chips_html = "".join(
                 f"<span class='artist-chip'>{html.escape(artist)}</span>"
                 for artist in member["artists"]
@@ -1592,6 +1646,10 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
 """,
                     unsafe_allow_html=True,
                 )
+                if member_share_link:
+                    with st.popover("Share join link"):
+                        st.caption("Copy this link and send it to your guest.")
+                        st.code(member_share_link, language="text")
             with action_col:
                 if not is_paid:
                     if st.button("Pay", key=f"pay_{idx}", type="secondary"):
@@ -1627,6 +1685,19 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                 for m in st.session_state.members
                 if not m["paid"] and m.get("reserved_until") is not None
             ]
+            reserved_prices = sorted(
+                {
+                    member.get("ticket_price", meta["locked_price"])
+                    for member in st.session_state.members
+                    if not member["paid"]
+                }
+            )
+            if len(reserved_prices) == 1:
+                reserved_price_copy = f"Reserved ticket price: <b>{reserved_prices[0]} RON</b>."
+            elif reserved_prices:
+                reserved_price_copy = f"Reserved ticket prices: <b>{', '.join(str(price) for price in reserved_prices)} RON</b>."
+            else:
+                reserved_price_copy = ""
             if deadlines:
                 remaining_secs = max(0, int(min(deadlines) - time.time()))
                 hours, rem = divmod(remaining_secs, 3600)
@@ -1654,7 +1725,7 @@ def render_squad_meter_tab(stats: dict, meta: dict) -> None:
                     </div>
                     <h2 style="margin:14px 0 4px 0; font-size:1.85rem;">SQUAD METER: <span style="color:{ACCENT_COLOR};">{paid_count} / 6</span> PAID</h2>
                     <p style="color:#CBD5E1; font-size:0.92rem; margin-bottom:6px;">
-                        {f"Reserved ticket price: <b>{meta['locked_price']} RON</b>." if reserved_count else f"Ticket price: <b>{meta['wave_price']} RON</b>. Add a friend to reserve a ticket for 48 hours."}
+                        {reserved_price_copy if reserved_count else f"Ticket price: <b>{meta['wave_price']} RON</b>. Add a friend to reserve a ticket for 72 hours."}
                     </p>
                     <div class="meter-slots">{''.join(slots_html)}</div>
                     <div style="font-size:0.82rem; color:{TEXT_MUTED}; margin-top:6px;">{sub_msg}</div>
@@ -1870,7 +1941,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
 
         if st.session_state.vibe_invite_token:
             st.session_state.invite_link = make_invite_link(st.session_state.vibe_invite_token)
-            st.link_button("Open squad join page", st.session_state.invite_link, use_container_width=True)
+            st.caption("Share this link with friends so they can join your squad with a valid ticket code.")
             st.code(st.session_state.invite_link, language="text")
         else:
             st.session_state.invite_link = ""
@@ -2205,16 +2276,38 @@ def render_entry_flow() -> None:
         if st.session_state.entry_view == "welcome":
             st.markdown(
                 """<div class="squad-card squad-card-neon" style="margin-bottom:16px;">
-                    <span class="badge green-badge">SQUAD LOGIN</span>
-                    <h2 style="margin:10px 0 4px 0;">How do you want to get started?</h2>
+                    <span class="badge green-badge">CREATE YOUR SQUAD</span>
+                    <h2 style="margin:10px 0 4px 0;">Start your squad</h2>
                     <p style="color:#94A3B8; font-size:0.94rem; margin-bottom:0;">
-                        Join your friends with a ticket code or an invite link.
+                        Create a squad and you’ll be its first member. Invite friends from your Vibe Card.
                     </p>
                 </div>""",
                 unsafe_allow_html=True,
             )
-            if st.button("Join a squad", type="primary", use_container_width=True):
-                st.session_state.entry_view = "ticket"
+            if st.button("Create Squad", type="primary", use_container_width=True):
+                st.session_state.entry_view = "create"
+                st.rerun()
+        elif st.session_state.entry_view == "create":
+            st.markdown("### Set up your squad")
+            with st.form("create_squad_form"):
+                new_squad_name = st.text_input("Squad name", value="My Squad", max_chars=28)
+                owner_name = st.text_input("Your name", value="You")
+                owner_artists = st.multiselect(
+                    "Choose up to 3 favorite artists (optional)",
+                    ARTISTS_POOL,
+                    max_selections=3,
+                )
+                create_submitted = st.form_submit_button("Create Squad", type="primary")
+            if create_submitted:
+                if not new_squad_name.strip():
+                    st.error("Add a name for your squad.")
+                elif not owner_name.strip():
+                    st.error("Add your name to the squad.")
+                else:
+                    create_squad(new_squad_name, owner_name, owner_artists)
+                    st.rerun()
+            if st.button("Back", type="secondary"):
+                st.session_state.entry_view = "welcome"
                 st.rerun()
         elif st.session_state.entry_view == "login":
             st.markdown("### Owner Login")
