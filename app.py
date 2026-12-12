@@ -43,7 +43,7 @@ FESTIVAL_META = {
 FRIEND_NAMES = ["Matei", "Daria", "Vlad", "Ioana", "Mihai", "Razvan", "Elena", "Stefan"]
 ARTISTS_POOL = [
     "Adi", "Alina Eremia", "Ami", "Andrei Banuta", "Antonia",
-    "Carla's Dreams", "Dayana", "DJ Projects", "Erika Isaac", "Eva Timush",
+    "Carla's Dreams", "Dayana", "DJ Project", "Erika Isaac", "Eva Timush",
     "Holy Molly", "Inna", "Irina Rimes", "Killa Fonic", "Minelli", "Ema",
     "Nicole Cherry", "Noua Unspe", "Randi", "Rares", "Sickotoy", "Stefania",
     "The Motans", "Vescan",
@@ -56,7 +56,7 @@ ARTIST_IMAGES = {
     "Antonia": "https://globalrecords.com/wp-content/uploads/2023/08/3-2.jpg",
     "Carla's Dreams": "https://globalrecords.com/wp-content/uploads/2020/06/Carlas-Dreams-1.jpg",
     "Dayana": "https://globalrecords.com/wp-content/uploads/2023/08/dayana-3.jpg",
-    "DJ Projects": "https://globalrecords.com/wp-content/uploads/2020/06/DJ-Project-1.jpg",
+    "DJ Project": "https://globalrecords.com/wp-content/uploads/2020/06/DJ-Project-1.jpg",
     "Erika Isaac": "https://globalrecords.com/wp-content/uploads/2023/08/Erika-1.jpg",
     "Eva Timush": "https://globalrecords.com/wp-content/uploads/2023/07/5.jpg",
     "Holy Molly": "https://globalrecords.com/wp-content/uploads/2021/10/holy-molly-main-image.jpg",
@@ -748,7 +748,7 @@ h1, h2, h3, h4 {{
     justify-content: center;
     gap: 10px;
     white-space: nowrap;
-    transform: translateY(5px);
+    transform: none;
 }}
 
 .st-key-bp_topbar [data-testid="stColumn"]:first-child [data-testid="stVerticalBlock"] {{
@@ -2685,6 +2685,7 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
         div[class*="st-key-artist_tile_"] {
             aspect-ratio: 1 / 1;
             min-height: 100px;
+            position: relative !important;
             position: relative;
             overflow: hidden;
             padding: 0 !important;
@@ -2692,13 +2693,20 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
             border-color: rgba(255,255,255,.14);
             transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease;
         }
-        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] {
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"],
+        div[class*="st-key-artist_tile_"] [data-testid="stButton"] {
             position: absolute !important;
             inset: 0 !important;
             width: 100% !important;
             height: 100% !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
         }
-        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button {
+        div[class*="st-key-artist_tile_"] [class*="st-key-artist_select_"] button,
+        div[class*="st-key-artist_tile_"] [data-testid="stButton"] button {
+            position: absolute !important;
+            inset: 0 !important;
             display: flex !important;
             align-items: flex-end !important;
             justify-content: center !important;
@@ -2767,6 +2775,49 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
         bool(st.session_state.get(f"{key_prefix}_artist_{index}", False))
         for index in range(len(ARTISTS_POOL))
     )
+    pulse_css = """
+        @keyframes artist-continue-pulse {
+            0%, 100% { transform:scale(1); box-shadow:0 0 0 rgba(240,0,212,0); }
+            50% { transform:scale(1.035); box-shadow:0 0 26px rgba(240,0,212,.8); }
+        }
+        .st-key-artist_continue_bar button {
+            animation:artist-continue-pulse 1.15s ease-in-out infinite !important;
+        }
+    """ if selected_count == 5 else ""
+    st.markdown(
+        f"""<style>
+        .st-key-artist_continue_bar {{
+            position:fixed !important;
+            left:50% !important;
+            bottom:max(12px, env(safe-area-inset-bottom)) !important;
+            transform:translateX(-50%) !important;
+            z-index:10000 !important;
+            width:min(680px, calc(100vw - 32px)) !important;
+            margin:0 !important;
+            padding:0 !important;
+            border:0 !important;
+            border-radius:0 !important;
+            background:transparent !important;
+            box-shadow:none !important;
+            backdrop-filter:none !important;
+            -webkit-backdrop-filter:none !important;
+        }}
+        .st-key-artist_continue_bar [data-testid="stButton"] {{ margin:0 !important; padding:0 !important; }}
+        .st-key-artist_continue_bar div.stButton > button,
+        .st-key-artist_continue_bar div.stButton > button:hover,
+        .st-key-artist_continue_bar div.stButton > button:focus,
+        .st-key-artist_continue_bar div.stButton > button:active {{
+            width:100%; min-height:48px; margin:0 !important;
+            background:linear-gradient(120deg, #F000D4, #AA1CDC) !important;
+            color:#FFFFFF !important;
+            border:1px solid rgba(255,255,255,.28) !important;
+            opacity:1 !important; filter:none !important;
+            transition:none !important;
+        }}
+        {pulse_css}
+        </style>""",
+        unsafe_allow_html=True,
+    )
     for index, artist in enumerate(ARTISTS_POOL):
         with columns[index % len(columns)]:
             with st.container(key=f"artist_tile_{key_prefix}_{index}", border=True):
@@ -2785,10 +2836,20 @@ def render_artist_tiles(key_prefix: str) -> list[str]:
     ]
 
 
+def render_artist_continue_button(label: str, key: str) -> bool:
+    """Keep the artist page's primary action visible while the tiles scroll."""
+    st.markdown(
+        "<div aria-hidden='true' style='height:88px;'></div>",
+        unsafe_allow_html=True,
+    )
+    with st.container(key="artist_continue_bar"):
+        return st.button(label, key=key, type="primary", width="stretch")
+
+
 def render_entry_flow() -> None:
     """Render the login/entry flow shown on fresh page load or when opening Login."""
     with st.container(key="bp_topbar"):
-        brand_col, spacer_col, controls_col = st.columns([1.35, 2.5, 1.8], vertical_alignment="center")
+        brand_col, spacer_col, controls_col = st.columns([1.5, 2, 1.5], vertical_alignment="center")
         with brand_col:
             st.markdown(
                 """<div class="bp-brand">
@@ -2857,10 +2918,13 @@ def render_entry_flow() -> None:
         elif st.session_state.entry_view == "create_artists":
             st.markdown("### Choose your artists")
             st.caption("Pick up to 5 favorites. You can also skip this step.")
+            if st.button("Back to details", type="secondary"):
+                st.session_state.entry_view = "create"
+                st.rerun()
             owner_artists = render_artist_tiles("create")
             if len(owner_artists) > 5:
                 st.warning("Choose no more than 5 artists.")
-            if st.button("Create Squad", type="primary", use_container_width=True):
+            if render_artist_continue_button("Create Squad", "artist_continue_create"):
                 if len(owner_artists) <= 5:
                     create_squad(
                         st.session_state.pending_squad_name,
@@ -2868,9 +2932,6 @@ def render_entry_flow() -> None:
                         owner_artists,
                     )
                     st.rerun()
-            if st.button("Back to details", type="secondary"):
-                st.session_state.entry_view = "create"
-                st.rerun()
         elif st.session_state.entry_view == "login":
             st.markdown("### Owner Login")
             with st.form("owner_login_form"):
@@ -2924,10 +2985,13 @@ def render_entry_flow() -> None:
             token = st.session_state.join_invite_token
             st.markdown("### Pick your favorite artists")
             st.caption("Choose up to 5 artists for your squad profile.")
+            if st.button("Back to details", type="secondary"):
+                st.session_state.entry_view = "invite"
+                st.rerun()
             invite_artists = render_artist_tiles("invite")
             if len(invite_artists) > 5:
                 st.warning("Choose no more than 5 artists.")
-            if st.button("Join the squad", type="primary", use_container_width=True):
+            if render_artist_continue_button("Join the squad", "artist_continue_invite"):
                 if not invite_artists:
                     st.error("Choose at least one favorite artist.")
                 elif len(invite_artists) > 5:
@@ -2943,9 +3007,6 @@ def render_entry_flow() -> None:
                         st.rerun()
                     else:
                         st.error(error)
-            if st.button("Back to details", type="secondary"):
-                st.session_state.entry_view = "invite"
-                st.rerun()
         elif st.session_state.entry_view == "ticket":
             st.markdown(
                 """<div class="squad-card">
@@ -2986,10 +3047,13 @@ def render_entry_flow() -> None:
                 </div>""",
                 unsafe_allow_html=True,
             )
+            if st.button("Back to details", type="secondary"):
+                st.session_state.entry_view = "ticket"
+                st.rerun()
             favorites = render_artist_tiles("join")
             if len(favorites) > 5:
                 st.warning("Choose no more than 5 artists.")
-            if st.button("Join the squad", type="primary", use_container_width=True):
+            if render_artist_continue_button("Join the squad", "artist_continue_join"):
                 if len(st.session_state.members) >= 6:
                     st.error("This squad is full. A squad can have up to 6 members.")
                 elif not favorites:
@@ -3010,9 +3074,6 @@ def render_entry_flow() -> None:
                         st.rerun()
                     else:
                         st.error(error)
-            if st.button("Back to details", type="secondary"):
-                st.session_state.entry_view = "ticket"
-                st.rerun()
 
 
 @st.fragment(run_every="2s")
