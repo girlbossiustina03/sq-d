@@ -54,6 +54,7 @@ In short: social group-ticketing, interactive cards, on-site quests, and post-fe
 - [How the invite link generator works](#how-the-invite-link-generator-works)
 - [How it works](#how-it-works)
 - [Future roadmap](#future-roadmap)
+- [Known demo notes and mobile compatibility](#known-demo-notes-and-mobile-compatibility)
 - [Project files](#project-files)
 - [Data and limitations](#data-and-limitations)
 
@@ -244,6 +245,18 @@ These features are planned and are **not** in the current prototype.
 | [`assets/`](assets) | Logo files used by this README |
 | [`requirements.txt`](requirements.txt) | Python dependencies |
 | [`.streamlit/config.toml`](.streamlit/config.toml) | Local Streamlit server configuration |
+
+## Known demo notes and mobile compatibility
+
+### Ticket state and resetting the demo
+
+The demo keeps squads, ticket usage, reservations, and invite tokens in a shared registry inside the running app process. If you do not reset it, a ticket code that was already used can stay locked after you select artists, even if you log out, or close and reopen the app on the same device. The next person to try that code may then see a message that the spot is already claimed.
+
+To avoid this, always press **Reset demo (free all tickets)** on the welcome screen after logging out. If you are stuck on the login or artist selection page, refresh it, go back to the welcome screen, and press **Reset**. This frees the demo ticket codes `TICKET-0000` through `TICKET-0005` for the next test run. Restarting the app process also clears everything.
+
+### Mobile functionality and responsiveness
+
+SQ△D works on mobile devices as well. Streamlit renders layout spacing, modals, and scrolling slightly differently in mobile browsers, so some screens can look less polished than on desktop. Further mobile UI polish is planned for future iterations.
 
 ## Data and limitations
 
