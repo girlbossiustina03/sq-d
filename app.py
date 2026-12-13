@@ -49,7 +49,7 @@ FRIEND_NAMES = ["Matei", "Daria", "Vlad", "Ioana", "Mihai", "Razvan", "Elena", "
 ARTISTS_POOL = [
     "Adi", "Alina Eremia", "Ami", "Andrei Banuta", "Antonia",
     "Carla's Dreams", "Dayana", "DJ Project", "Erika Isaac", "Eva Timush",
-    "Holy Molly", "Inna", "Irina Rimes", "Killa Fonic", "Minelli", "Ema",
+    "Holy Molly", "Inna", "Irina Rimes", "Killa Fonic", "Minelli", "EMAA",
     "Nicole Cherry", "Noua Unspe", "Randi", "Rares", "Sickotoy", "Stefania",
     "The Motans", "Vescan",
 ]
@@ -69,7 +69,7 @@ ARTIST_IMAGES = {
     "Irina Rimes": "https://globalrecords.com/wp-content/uploads/2021/10/irina-rimes-main-image.jpg",
     "Killa Fonic": "https://globalrecords.com/wp-content/uploads/2021/10/killa-fonic-main-image.jpg",
     "Minelli": "https://globalrecords.com/wp-content/uploads/2023/08/minelli-1.jpg",
-    "Ema": "https://globalrecords.com/wp-content/uploads/2021/10/emaa-main-image.jpg",
+    "EMAA": "https://globalrecords.com/wp-content/uploads/2021/10/emaa-main-image.jpg",
     "Nicole Cherry": "https://globalrecords.com/wp-content/uploads/2022/02/main-image1.jpg",
     "Noua Unspe": "https://globalrecords.com/wp-content/uploads/2024/04/911-4.jpg",
     "Randi": "https://globalrecords.com/wp-content/uploads/2022/07/main-image1-1.jpg",
@@ -2896,6 +2896,11 @@ document.getElementById('ig').onclick = async () => {{
     st.iframe(page, height=86 if card_data else 56)
 
 
+def generate_vibe_invite() -> None:
+    """Button callback: runs before the rerun so the card shows the new link."""
+    st.session_state.vibe_invite_token = create_general_invite(st.session_state.squad_id)
+
+
 def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     """Render Tab 2: Shareable SQ▲D! Wrapped card and artist overlap analytics."""
     st.markdown("### Squad Vibe Card (Shareable Story)")
@@ -2919,6 +2924,9 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         for member in card_members[:6]
     ) or "<div style='color:#94A3B8; font-size:.8rem;'>Invite members to build your squad vibe tags.</div>"
     tier_progress_pct = min(100, max(0, int(stats["paid_count"] / 6 * 100)))
+    card_invite_token = st.session_state.get("vibe_invite_token")
+    card_link = make_invite_link(card_invite_token) if card_invite_token else ""
+    card_link_text = html.escape(card_link) if card_link else f"sqad.app/{html.escape(slug.replace('-', ''))}"
 
     col_preview, col_info = st.columns([1, 1.25], gap="large")
     with col_preview:
@@ -2956,8 +2964,8 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:8px; color:{NEON_YELLOW}; font-family:JetBrains Mono,monospace; font-size:0.68rem;">TIER 1 <span>•</span> TIER 2 <span>•</span> TIER 3</div>
     </div>
     <div style="margin-top:16px; font-family:JetBrains Mono,monospace; font-size:0.76rem; font-weight:700; color:#F8FAFC;">JOIN THE SQUAD</div>
-    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(240,0,212,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:0.78rem; color:{ACCENT_COLOR};">
-        sqad.app/{html.escape(slug.replace('-', ''))}
+    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(240,0,212,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:{'0.62rem' if card_link else '0.78rem'}; color:{ACCENT_COLOR}; word-break:break-all; overflow-wrap:anywhere;">
+        {card_link_text}
     </div>
 </div>
 """,
@@ -3010,9 +3018,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
             unsafe_allow_html=True,
         )
 
-        if st.button("📲 Generate Unique Invite Link", key="vibe_generate_invite_btn"):
-            token = create_general_invite(st.session_state.squad_id)
-            st.session_state.vibe_invite_token = token
+        st.button("📲 Generate Unique Invite Link", key="vibe_generate_invite_btn", on_click=generate_vibe_invite)
 
         if st.session_state.vibe_invite_token:
             st.session_state.invite_link = make_invite_link(st.session_state.vibe_invite_token)
@@ -3032,7 +3038,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
                     "url": st.session_state.invite_link,
                     "festival": festival,
                     "headliner": top_artist.upper(),
-                    "display_url": "sqad.app/" + slug.replace("-", ""),
+                    "display_url": st.session_state.invite_link,
                 },
             )
         else:

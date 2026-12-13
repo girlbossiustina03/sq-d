@@ -18,6 +18,9 @@
 
 SQ△D is an interactive Streamlit prototype for building a festival group, picking favorite artists, managing demo ticket reservations, and collecting shared memories. The demo is themed around **Beach, Please! 2027** in Costinești, Romania.
 
+> [!NOTE]
+> Everything in this demo is an example. The perks, mystery drops, ticket tiers, prices, thresholds, rewards, artists, and all other content are placeholders for illustration. Any of it can be changed, rethought, or replaced as the concept develops.
+
 > [!IMPORTANT]
 > There is no public hosted app link configured yet. To open the page, run it locally using the steps below. GitHub Pages cannot host this Python Streamlit app.
 
@@ -148,7 +151,7 @@ flowchart LR
 
 ## Data and limitations
 
-This is a demo prototype. It does not connect to a real ticketing or payment service, database, authentication provider, or music-streaming service. Ticket codes and the owner access code are demo credentials, not secure authentication.
+This is a demo prototype, and all of its content (perks, drops, tiers, prices, and rewards) is example material that can be changed or redesigned. It does not connect to a real ticketing or payment service, database, authentication provider, or music-streaming service. Ticket codes and the owner access code are demo credentials, not secure authentication.
 
 Squads, ticket usage, reservations, invite tokens, and uploaded capsule files remain in memory and are cleared when the app process stops. The default local invite links use `localhost`; they are not public internet links. Uploaded media also consumes memory while the process runs.
 
