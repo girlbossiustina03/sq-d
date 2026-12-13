@@ -5,7 +5,12 @@ import html
 import io
 import random
 import re
+import os
+import re as _re
 import secrets
+import shutil
+import subprocess
+import tempfile
 import threading
 import textwrap
 import time
@@ -3130,6 +3135,189 @@ def build_memory_collage_html(media_files) -> str:
     <div class="collage">{''.join(tiles)}</div>"""
 
 
+RECAP_W, RECAP_H, RECAP_FPS = 1280, 720, 30
+RECAP_PHOTO_SECS, RECAP_VIDEO_SECS, RECAP_FADE, RECAP_MAX_ITEMS = 2.5, 3.5, 0.5, 12
+RECAP_WATERMARK = "SQ\u25BCD! \u2022 BEACH, PLEASE! 2027"
+
+
+def find_ffmpeg() -> str | None:
+    """System ffmpeg first, then the binary bundled with imageio-ffmpeg."""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def _watermark_png(path: str) -> None:
+    from PIL import ImageDraw, ImageFont
+    layer = Image.new("RGBA", (RECAP_W, RECAP_H), (0, 0, 0, 0))
+    font = ImageFont.load_default()
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    ):
+        try:
+            font = ImageFont.truetype(candidate, 26)
+            break
+        except Exception:
+            continue
+    draw = ImageDraw.Draw(layer)
+    box = draw.textbbox((0, 0), RECAP_WATERMARK, font=font)
+    x, y = RECAP_W - (box[2] - box[0]) - 28, RECAP_H - (box[3] - box[1]) - 28
+    draw.text((x + 2, y + 2), RECAP_WATERMARK, font=font, fill=(0, 0, 0, 150))
+    draw.text((x, y), RECAP_WATERMARK, font=font, fill=(255, 255, 255, 170))
+    layer.save(path)
+
+
+@st.cache_data(show_spinner="Stitching your squad recap video...", max_entries=4)
+def build_recap_video(items: tuple) -> bytes | None:
+    """Stitch (mime, bytes) photos/videos into one 1280x720 30fps H.264 mp4 with crossfades + watermark."""
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg or not items:
+        return None
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            segs: list[tuple[str, float]] = []
+
+            def run(cmd, timeout=180):
+                return subprocess.run(cmd, capture_output=True, timeout=timeout, text=True, errors="ignore")
+
+            for i, (mime, data) in enumerate(items[:RECAP_MAX_ITEMS]):
+                out = os.path.join(tmp, f"seg{i}.mp4")
+                if mime.startswith("image/"):
+                    src = os.path.join(tmp, f"in{i}.jpg")
+                    with Image.open(io.BytesIO(data)) as im:
+                        im = ImageOps.exif_transpose(im).convert("RGB")
+                        im = ImageOps.fit(im, (RECAP_W * 2, RECAP_H * 2), Image.Resampling.LANCZOS)
+                        im.save(src, quality=90)
+                    frames = int(RECAP_PHOTO_SECS * RECAP_FPS)
+                    zoom_in = i % 2 == 0
+                    z = "min(zoom+0.0007,1.12)" if zoom_in else "if(eq(on,0),1.12,max(zoom-0.0007,1.0))"
+                    x = "iw/2-(iw/zoom/2)" if zoom_in else f"(iw-iw/zoom)*on/{frames}"
+                    cmd = [ffmpeg, "-y", "-loop", "1", "-i", src, "-vf",
+                           f"zoompan=z='{z}':x='{x}':y='ih/2-(ih/zoom/2)':d={frames}:s={RECAP_W}x{RECAP_H}:fps={RECAP_FPS},format=yuv420p",
+                           "-frames:v", str(frames), "-c:v", "libx264", "-preset", "veryfast", "-an", out]
+                elif mime.startswith("video/"):
+                    src = os.path.join(tmp, f"in{i}.mp4")
+                    with open(src, "wb") as fh:
+                        fh.write(data)
+                    cmd = [ffmpeg, "-y", "-i", src, "-t", str(RECAP_VIDEO_SECS), "-vf",
+                           f"scale={RECAP_W}:{RECAP_H}:force_original_aspect_ratio=increase,crop={RECAP_W}:{RECAP_H},setsar=1,fps={RECAP_FPS},format=yuv420p",
+                           "-c:v", "libx264", "-preset", "veryfast", "-an", out]
+                else:
+                    continue
+                if run(cmd).returncode != 0 or not os.path.exists(out):
+                    continue
+                info = run([ffmpeg, "-i", out]).stderr
+                m = _re.search(r"Duration:\s*(\d+):(\d+):([\d.]+)", info)
+                dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
+                if dur > RECAP_FADE * 2:
+                    segs.append((out, dur))
+            if not segs:
+                return None
+
+            wm = os.path.join(tmp, "wm.png")
+            _watermark_png(wm)
+            final = os.path.join(tmp, "recap.mp4")
+            cmd = [ffmpeg, "-y"]
+            for path, _ in segs:
+                cmd += ["-i", path]
+            cmd += ["-loop", "1", "-i", wm]
+            wm_idx = len(segs)
+            parts, last, elapsed = [], "[0:v]", segs[0][1]
+            for k in range(1, len(segs)):
+                offset = elapsed - RECAP_FADE
+                parts.append(f"{last}[{k}:v]xfade=transition=fade:duration={RECAP_FADE}:offset={offset:.3f}[x{k}]")
+                last, elapsed = f"[x{k}]", offset + segs[k][1]
+            parts.append(f"{last}[{wm_idx}:v]overlay=0:0:shortest=1,format=yuv420p[v]")
+            cmd += ["-filter_complex", ";".join(parts), "-map", "[v]", "-t", f"{elapsed:.3f}",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-r", str(RECAP_FPS),
+                    "-movflags", "+faststart", "-an", final]
+            if run(cmd, timeout=300).returncode != 0 or not os.path.exists(final):
+                return None
+            with open(final, "rb") as fh:
+                return fh.read()
+    except Exception:
+        return None
+
+
+def build_recap_canvas_html(media_files) -> str:
+    """Browser fallback (no ffmpeg): canvas + MediaRecorder assembles the recap client-side."""
+    import json
+    items = []
+    for item in media_files[:RECAP_MAX_ITEMS]:
+        mime = str(item.get("type", ""))
+        try:
+            if mime.startswith("image/"):
+                with Image.open(io.BytesIO(item["data"])) as im:
+                    im = ImageOps.exif_transpose(im).convert("RGB")
+                    im.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+                    buf = io.BytesIO()
+                    im.save(buf, format="JPEG", quality=80)
+                items.append({"k": "i", "u": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")})
+            elif mime.startswith("video/"):
+                items.append({"k": "v", "u": f"data:{mime};base64," + base64.b64encode(item["data"]).decode("ascii")})
+        except Exception:
+            continue
+    if not items:
+        return ""
+    data = json.dumps(items).replace("<", "\\u003c")
+    wm = json.dumps(RECAP_WATERMARK)
+    return f"""
+<style>body{{margin:0;font-family:Arial,sans-serif;background:transparent;color:#fff}}
+video{{width:100%;border-radius:14px;display:block;background:#080a0f}}
+a{{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:#F000D4;color:#fff;font-weight:700;text-decoration:none}}
+#st{{font-size:13px;margin:6px 0}}</style>
+<canvas id="c" width="{RECAP_W}" height="{RECAP_H}" style="display:none"></canvas>
+<div id="st">Assembling recap in your browser...</div><div id="out"></div>
+<script>
+const W={RECAP_W},H={RECAP_H},ITEMS={data},WM={wm},PH={RECAP_PHOTO_SECS},VD={RECAP_VIDEO_SECS},FD={RECAP_FADE};
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+function cover(el,w,h,t,zoom){{const s=Math.max(W/w,H/h)*zoom;g.drawImage(el,(W-w*s)/2,(H-h*s)/2,w*s,h*s);}}
+function load(it){{return new Promise(r=>{{
+  if(it.k==='i'){{const i=new Image();i.onload=()=>r({{el:i,w:i.width,h:i.height,d:PH,k:'i'}});i.onerror=()=>r(null);i.src=it.u;}}
+  else{{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
+    v.onloadedmetadata=()=>r({{el:v,w:v.videoWidth,h:v.videoHeight,d:Math.min(VD,v.duration||VD),k:'v'}});v.onerror=()=>r(null);v.src=it.u;}}
+}});}}
+(async()=>{{
+  const clips=(await Promise.all(ITEMS.map(load))).filter(Boolean);
+  if(!clips.length||!cv.captureStream||!window.MediaRecorder){{document.getElementById('st').textContent='Recap video is not supported in this browser.';return;}}
+  const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const rec=new MediaRecorder(cv.captureStream(30),mt?{{mimeType:mt,videoBitsPerSecond:4e6}}:{{}});
+  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);
+  const starts=[];let t=0;clips.forEach(c=>{{starts.push(t);t+=c.d-FD;}});const total=t+FD;
+  clips.forEach(c=>{{if(c.k==='v')c.el.currentTime=0;}});
+  const t0=performance.now();rec.start();
+  function frame(){{
+    const now=(performance.now()-t0)/1000;
+    if(now>=total){{rec.stop();return;}}
+    g.fillStyle='#000';g.fillRect(0,0,W,H);
+    clips.forEach((c,i)=>{{
+      const lt=now-starts[i];if(lt<0||lt>c.d)return;
+      let a=1;if(i>0&&lt<FD)a=lt/FD;else if(i<clips.length-1&&lt>c.d-FD)a=1;
+      if(c.k==='v'&&c.el.paused)c.el.play().catch(()=>{{}});
+      g.globalAlpha=a;cover(c.el,c.w,c.h,lt,c.k==='i'?1+0.1*(lt/c.d):1);
+    }});
+    g.globalAlpha=1;g.font='bold 26px Arial';g.textAlign='right';
+    g.fillStyle='rgba(0,0,0,.6)';g.fillText(WM,W-26,H-26);g.fillStyle='rgba(255,255,255,.7)';g.fillText(WM,W-28,H-28);
+    requestAnimationFrame(frame);
+  }}
+  frame();await done;
+  clips.forEach(c=>{{if(c.k==='v')c.el.pause();}});
+  const blob=new Blob(chunks,{{type:rec.mimeType||'video/webm'}}),url=URL.createObjectURL(blob);
+  const ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
+  document.getElementById('st').textContent='';
+  document.getElementById('out').innerHTML='<video src="'+url+'" controls autoplay muted loop playsinline></video><a href="'+url+'" download="sqad-recap.'+ext+'">Download Recap Video (.'+ext+')</a>';
+}})();
+</script>"""
+
+
 def build_memory_reel_html(image_files) -> str:
     """Build a lightweight, autoplaying photo reel from uploaded images."""
     frames = []
@@ -3264,12 +3452,31 @@ def render_memory_capsule_tab(stats: dict) -> None:
                 unsafe_allow_html=True,
             )
 
-            collage_html = build_memory_collage_html(
-                [m for m in shared_media if m["type"].startswith(("image/", "video/"))]
-            )
-            if collage_html:
-                st.caption("Your squad's photos and clips, together in one collage:")
-                st.html(collage_html)
+            recap_media = [m for m in shared_media if m["type"].startswith(("image/", "video/"))]
+            if recap_media:
+                st.caption("Your squad's photos and clips, stitched into one recap video:")
+                recap_bytes = build_recap_video(
+                    tuple((m["type"], bytes(m["data"])) for m in recap_media)
+                )
+                if recap_bytes:
+                    recap_b64 = base64.b64encode(recap_bytes).decode("ascii")
+                    st.html(
+                        '<video controls autoplay muted loop playsinline '
+                        'style="width:100%; border-radius:18px; display:block; background:#080a0f; '
+                        'border:1px solid rgba(255,255,255,.12);" '
+                        f'src="data:video/mp4;base64,{recap_b64}"></video>'
+                    )
+                    st.download_button(
+                        "Download Recap Video (.mp4)",
+                        data=recap_bytes,
+                        file_name="sqad-recap.mp4",
+                        mime="video/mp4",
+                        key="recap_download_btn",
+                    )
+                else:
+                    canvas_html = build_recap_canvas_html(recap_media)
+                    if canvas_html:
+                        st.iframe(canvas_html, height=520)
         else:
             with st.container(key="capsule_lock_card"):
                 st.markdown(
