@@ -203,13 +203,27 @@ def set_capsule_unlocked(unlocked: bool) -> None:
     st.session_state.capsule_unlocked = unlocked
 
 
-def make_invite_link(token: str) -> str:
-    """Build an invite URL that resolves only on this computer."""
+def get_base_url() -> str:
+    """Live app origin from request headers; falls back to APP_URL secret, then localhost."""
     try:
-        port = urlsplit(str(st.context.url)).port
-    except (AttributeError, RuntimeError, ValueError):
-        port = None
-    return f"http://localhost:{port or 8501}/?invite={quote(token)}"
+        headers = st.context.headers
+        host = headers.get("X-Forwarded-Host") or headers.get("Host")
+        if host:
+            host = host.split(",")[0].strip()
+            is_local = host.split(":")[0] in ("localhost", "127.0.0.1", "0.0.0.0", "[::1]")
+            proto = (headers.get("X-Forwarded-Proto") or ("http" if is_local else "https")).split(",")[0].strip()
+            return f"{proto}://{host}"
+    except Exception:
+        pass
+    try:
+        return str(st.secrets.get("APP_URL", "http://localhost:8517")).rstrip("/")
+    except Exception:
+        return "http://localhost:8517"
+
+
+def make_invite_link(token: str) -> str:
+    """Build an invite URL on the live app origin (localhost when run locally)."""
+    return f"{get_base_url()}/?invite={quote(token)}"
 
 
 def create_general_invite(squad_id: str) -> str:
@@ -2830,7 +2844,9 @@ def render_share_panel(
 ) -> None:
     """Copy link plus Instagram, WhatsApp and Facebook share buttons."""
     import json
+    from urllib.parse import parse_qs
 
+    invite_code = (parse_qs(urlsplit(share_url).query).get("invite") or [""])[0]
     text = f"Join my squad {squad_name} for Beach, Please! 2027 \U0001F525 Top headliner: {headliner}"
     u, t = quote(share_url, safe=""), quote(text, safe="")
     if card_data:
@@ -2950,7 +2966,16 @@ document.getElementById('fb').onclick=()=>shareCard('fb');
 {download_html}
 <div id="msg"></div>
 <script>
-const URL_ = {json.dumps(share_url).replace('<', '\\u003c')}, TEXT = {json.dumps(text).replace('<', '\\u003c')};
+const FALLBACK_URL = {json.dumps(share_url).replace('<', '\\u003c')}, INVITE_CODE = {json.dumps(invite_code).replace('<', '\\u003c')};
+function liveUrl() {{
+  if (!INVITE_CODE) return FALLBACK_URL;
+  try {{
+    const L = window.parent.location;
+    if (L && L.origin && L.origin !== 'null') return L.origin + L.pathname + '?invite=' + encodeURIComponent(INVITE_CODE);
+  }} catch (e) {{}}
+  return FALLBACK_URL;
+}}
+const URL_ = liveUrl(), TEXT = {json.dumps(text).replace('<', '\\u003c')};
 const msg = document.getElementById('msg');
 const say = m => {{ msg.textContent = m; setTimeout(() => msg.textContent = '', 2600); }};
 async function copy() {{

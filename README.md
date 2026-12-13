@@ -211,14 +211,14 @@ After you press **Generate Unique Invite Link**:
 2. It builds the link in this format:
 
    ```text
-   http://localhost:<port>/?invite=<token>
+   <app origin>/?invite=<token>
    ```
 
-   `<port>` is the port Streamlit is running on (8501 if it cannot be detected).
+   The origin is read from the request headers (`Host` and `X-Forwarded-Proto`). Run locally it is `http://localhost:<port>`; deployed it is `https://<your-app>.streamlit.app`. If the headers are missing, the `APP_URL` secret is used, then `http://localhost:8517`.
 3. The real link replaces the vanity slug on the card, so the picture you share or download carries the same link that **Copy link** copies.
 4. Opening that link in a browser takes a guest to the join flow for your squad.
 
-Because the link starts with `localhost`, it only works in browsers on the same computer as the running app. To make links work for other people the app would need a public address. Each press of the button creates a new token.
+When the app runs locally the link starts with `localhost` and only works on the same computer. Once deployed at a public address, the same code produces shareable links. In the share panel, **Copy link** and the share buttons rebuild the link from the browser's current address, so it always matches the page you are on. Each press of the button creates a new token.
 
 ## How it works
 
