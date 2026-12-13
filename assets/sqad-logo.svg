@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" width="180" height="100" role="img" aria-labelledby="title">
-  <title id="title">SQ△D!</title>
-  <polygon points="50,18 134,18 92,86" fill="#FFEA00"/>
-  <g font-family="'Permanent Marker', cursive" font-weight="900" font-size="64" fill="#FFFFFF" stroke="#000000" stroke-width="5" paint-order="stroke fill" stroke-linejoin="round">
-    <text x="8" y="76" transform="skewX(-6) scale(0.96 1)">SQ</text>
-    <text x="108" y="76" transform="skewX(-6) scale(0.96 1)">D!</text>
-  </g>
-</svg>

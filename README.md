@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/sqad-logo.svg" alt="SQ△D!" width="180">
+<img src="assets/sqad-logo.jpg" alt="SQ△D! site logo" width="360">
 
 **Plan your Beach, Please! 2027 festival squad.**
 
