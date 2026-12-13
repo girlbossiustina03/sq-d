@@ -1,48 +1,161 @@
+<div align="center">
+
 # SQ△D
 
-An interactive Streamlit prototype for building festival squads, reserving tickets, and unlocking shared festival rewards. The demo features **Beach, Please! 2027** in Costinești, Romania.
+**Plan your Beach, Please! 2027 festival squad.**
+
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Streamlit](https://img.shields.io/badge/Built_with-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Open issues](https://img.shields.io/github/issues/girlbossiustina03/sq-d?style=for-the-badge)](https://github.com/girlbossiustina03/sq-d/issues)
+
+[Features](#features) · [Run the app](#run-the-app) · [Try the demo](#try-the-demo) · [How to use it](#how-to-use-it) · [Data and limitations](#data-and-limitations)
+
+</div>
+
+---
+
+## About
+
+SQ△D is an interactive Streamlit prototype for building a festival group, picking favorite artists, managing demo ticket reservations, and collecting shared memories. The demo is themed around **Beach, Please! 2027** in Costinești, Romania.
+
+> [!IMPORTANT]
+> There is no public hosted app link configured yet. To open the page, run it locally using the steps below. GitHub Pages cannot host this Python Streamlit app.
+
+## Contents
+
+- [Features](#features)
+- [Run the app](#run-the-app)
+  - [Windows](#windows-powershell)
+  - [macOS and Linux](#macos-and-linux)
+  - [Open the page](#open-the-page)
+- [Try the demo](#try-the-demo)
+- [How to use it](#how-to-use-it)
+- [How it works](#how-it-works)
+- [Project files](#project-files)
+- [Data and limitations](#data-and-limitations)
 
 ## Features
 
-- **Create a squad:** enter a squad name, your name, and a required demo ticket code. Pick up to five favorite artists from square, selectable tiles before creating the squad.
-- **Join a squad:** join with a demo ticket or through an invite link. New members enter their details first, then select up to five artists.
-- **Squad Meter:** manage a six-person roster, reserve a ticket for 72 hours, confirm payments, and track paid members with a progress ring. A reservation keeps the ticket price in effect when it was made.
-- **Member roles:** roster labels identify the owner, the signed-in guest, and other guests.
-- **Join links:** generate a general invite from the Vibe Card or reserve a ticket from the roster. Reserved-ticket links disappear after payment.
-- **Milestone perks:** claim rewards at 2, 4, and 6 paid members.
-- **Vibe Card:** view shared artist preferences and copy a squad invite URL.
-- **Mystery Drops:** unlock festival quests and reveal demo pass codes as the paid squad grows.
-- **Memory Capsule:** upload photos and videos to a shared squad capsule. When unlocked, photos play as an animated collage with each uploader's name; uploaded videos can be played in the app.
-- **English and Romanian:** switch language from the control beside Login in the top bar.
+| Area | What you can do |
+|---|---|
+| **Squads** | Create a squad or join the default demo squad. Add your name and choose up to five favorite artists. Squads have up to six members. |
+| **Invites** | Share a general squad invite or reserve a ticket and send its reserved-ticket invite link to a guest. |
+| **Squad Meter** | View members, roles, paid status, reservation countdown, and progress toward a full squad. Owners can reserve demo tickets; guests can confirm a reserved ticket with **Pay**. |
+| **Ticket tiers** | See the demo ticket price saved with a reservation. New reservations use the lower demo price after two members have paid. |
+| **Milestone perks** | Unlock and claim squad rewards at 2, 4, and 6 paid members. |
+| **Vibe Card** | See the squad's shared artist preferences and create an invite link. |
+| **Mystery Drops** | Unlock demo festival quests and reveal pass codes as the paid squad grows. |
+| **Memory Capsule** | Upload photos and videos to a shared squad vault. Unlock the capsule to view its gallery and generated recap when available; seal it again to hide the contents. |
+| **Language** | Switch the interface between English and Romanian from the top bar. |
 
-## Rendering and cached work
+## Run the app
 
-The artist picker, Squad Meter, and active squad dashboard render as Streamlit fragments, so interactions in those areas can update their component without rebuilding the entire page. The dashboard does not poll on a timer; use **Refresh squad** to load roster changes made in another browser session. The reservation countdown has its own one-second fragment while a ticket is reserved.
-
-Squad summary calculations and the generated Memory Capsule photo reel use Streamlit's data cache. Repeated renders with unchanged roster or image data reuse the cached result. Uploaded capsule media and squad records remain in the app process's in-memory shared registry, as described below.
-
-## Run locally
-
-Requirements: Python 3.10+.
+You need **Python 3.10 or later**. Clone the repository and move into its folder, or download the ZIP from GitHub and open a terminal in the extracted folder:
 
 ```bash
-pip install streamlit pillow
+git clone https://github.com/girlbossiustina03/sq-d.git
+cd sq-d
+```
+
+Then run the commands for your operating system below.
+
+### Windows PowerShell
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open the **Local URL** printed in the terminal. The project config binds Streamlit to `127.0.0.1` on port `8502`, usually `http://localhost:8502`. Invite links use `localhost` and the same port as the running app, so they work on the same computer.
+If PowerShell prevents environment activation, use the environment's Python directly:
 
-Demo credentials:
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m streamlit run app.py
+```
 
-- Owner login: `OWNER-0000`
-- Ticket codes: `TICKET-0000` through `TICKET-0005`
+### macOS and Linux
 
-Each ticket code can be used or reserved once in the running app.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+### Open the page
+
+After Streamlit starts, the terminal prints a **Local URL**, usually [`http://localhost:8501`](http://localhost:8501). Open that address in your browser. The app binds to `127.0.0.1` by default. Keep the terminal open while using the app; press **Ctrl+C** there to stop it.
+
+To access it from another device on your local network, start Streamlit with a network address and use your computer's LAN IP:
+
+```bash
+streamlit run app.py --server.address 0.0.0.0
+```
+
+Invite links currently use `localhost`, so they are intended for browser sessions on the same computer. Both sessions must use the same running app process to share squad changes. Use **Refresh squad** in Squad Meter to load changes made by another session.
+
+## Try the demo
+
+The app starts on a welcome screen. Click **Create Squad** to make a new group, or use **Login** and the owner code to open the preloaded demo squad.
+
+| Demo access | Value |
+|---|---|
+| Owner access code | `OWNER-0000` |
+| Demo ticket codes | `TICKET-0000` through `TICKET-0005` |
+| Preloaded squad | `COSTINESTI BOYZ` |
+
+Ticket codes can only be used or reserved once during the current app process. **Reset demo** on the welcome screen clears the demo registry and releases tickets. Restarting the process also clears demo data.
+
+## How to use it
+
+```mermaid
+flowchart LR
+    A[Open the app] --> B{Choose a path}
+    B -->|New group| C[Create squad and choose artists]
+    B -->|Existing group| D[Join with ticket or invite]
+    C --> E[Squad dashboard]
+    D --> E
+    E --> F[Squad Meter]
+    E --> G[Vibe Card and invites]
+    E --> H[Mystery Drops]
+    E --> I[Memory Capsule]
+```
+
+1. **Create or join.** For a new squad, enter its name, your name, and an unused demo ticket code. Choose up to five artists. To join, use a ticket through the welcome flow or open an invite link and provide your name and artist picks.
+2. **Manage the squad.** Use the dashboard's section selector to switch between **Squad Meter**, **Vibe Card**, **Mystery Drops**, and **Memory Capsule**.
+3. **Invite a guest.** As owner, choose **Reserve** in Squad Meter and share the generated reserved-ticket link. Reservations last 72 hours in the running demo. A guest opens the link and uses **Pay** to confirm.
+4. **Save memories.** Upload photos or videos in Memory Capsule. **Simulate Monday Morning: Unlock Capsule** previews the gallery and recap; **Re-Seal** hides the capsule again.
+
+## How it works
+
+- `app.py` contains the Streamlit interface, demo flows, styles, and application logic.
+- Streamlit reruns the script as users interact with controls. Fragments isolate areas such as artist selection and the squad dashboard, and cached functions reuse calculations and generated media.
+- The shared registry stores squad state, invite tokens, reservations, and uploaded capsule files in the running Python process. It is shared by browser sessions connected to that process.
+- Pillow prepares capsule images. `imageio-ffmpeg` is used when available to generate recap media; the app has a browser-based fallback when a local FFmpeg binary is unavailable.
 
 ## Project files
 
-- `app.py` — Streamlit interface, styling, in-memory squad state, and demo flows.
-- `.streamlit/config.toml` — local-only Streamlit server configuration.
-- `README.md` — project overview and run instructions.
+| File | Purpose |
+|---|---|
+| [`app.py`](app.py) | Streamlit UI, demo logic, styling, and in-memory state |
+| [`requirements.txt`](requirements.txt) | Python dependencies |
+| [`.streamlit/config.toml`](.streamlit/config.toml) | Local Streamlit server configuration |
 
-The prototype does not connect to a payment provider, database, or music-streaming service. Squad records, ticket usage, reservations, and capsule uploads are held in memory and reset when the app process stops.
+## Data and limitations
+
+This is a demo prototype. It does not connect to a real ticketing or payment service, database, authentication provider, or music-streaming service. Ticket codes and the owner access code are demo credentials, not secure authentication.
+
+Squads, ticket usage, reservations, invite tokens, and uploaded capsule files remain in memory and are cleared when the app process stops. The default local invite links use `localhost`; they are not public internet links. Uploaded media also consumes memory while the process runs.
+
+---
+
+<div align="center">
+
+Made for the Beach, Please! squad experience · [Report a bug or request a feature](https://github.com/girlbossiustina03/sq-d/issues)
+
+</div>
