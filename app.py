@@ -109,6 +109,33 @@ def get_shared_registry() -> dict:
     }
 
 
+def reset_demo_registry() -> None:
+    """Restore the shared demo to its initial squad and release all tickets."""
+    registry = get_shared_registry()
+    with registry["lock"]:
+        registry["squads"].clear()
+        registry["squads"]["default"] = {
+            "name": "COSTINESTI BOYZ",
+            "members": [dict(member, artists=list(member["artists"])) for member in DEFAULT_MEMBERS],
+            "ticket_inventory": list(DEMO_TICKET_CODES),
+            "general_invite": None,
+            "capsule_media": [],
+            "capsule_unlocked": False,
+        }
+        registry["invites"].clear()
+        registry["used_tickets"].clear()
+        registry["sessions"] = {}
+
+
+def reset_local_session() -> None:
+    """Return this browser session to the clean welcome state."""
+    for key in list(st.session_state):
+        if key not in {"language"}:
+            st.session_state.pop(key, None)
+    st.query_params.clear()
+    init_state()
+
+
 def sync_from_shared() -> None:
     """Refresh this browser session from its shared squad record."""
     registry = get_shared_registry()
@@ -3902,9 +3929,8 @@ def render_entry_flow() -> None:
                 st.session_state.entry_view = "create"
                 st.rerun()
             if st.button("Reset demo (free all tickets)", key="reset_demo_btn", type="secondary", use_container_width=True):
-                get_shared_registry.clear()
-                for key in ("squad_id", "members", "squad_name", "last_squad_name", "claimed_tiers"):
-                    st.session_state.pop(key, None)
+                reset_demo_registry()
+                reset_local_session()
                 st.rerun()
         elif st.session_state.entry_view == "create":
             st.markdown("### Set up your squad")
@@ -4161,16 +4187,9 @@ def restore_session() -> None:
 
 
 def end_session() -> None:
-    """Log out: drop the persisted token and reset the signed-in state."""
-    token = st.session_state.pop("auth_token", None) or st.query_params.get(SESSION_PARAM)
-    registry = get_shared_registry()
-    with registry["lock"]:
-        registry.setdefault("sessions", {}).pop(str(token), None)
-    if SESSION_PARAM in st.query_params:
-        del st.query_params[SESSION_PARAM]
-    st.session_state.is_squad_owner = False
-    st.session_state.current_member_id = None
-    st.session_state.entry_view = "welcome"
+    """Log out and restore the demo so claimed tickets and spots are released."""
+    reset_demo_registry()
+    reset_local_session()
 
 
 def main() -> None:
