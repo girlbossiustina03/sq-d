@@ -3086,6 +3086,50 @@ def render_mystery_drops_tab(stats: dict) -> None:
 
 
 @st.cache_data(show_spinner=False, max_entries=24)
+def build_memory_collage_html(media_files) -> str:
+    """Build one responsive grid mixing photos and videos in upload order."""
+    tiles = []
+    for item in media_files:
+        uploader_name = html.escape(str(item.get("uploaded_by") or "Squad member"))
+        mime = str(item.get("type", ""))
+        try:
+            if mime.startswith("video/"):
+                encoded = base64.b64encode(item["data"]).decode("ascii")
+                media = (
+                    f'<video src="data:{html.escape(mime, quote=True)};base64,{encoded}" muted loop playsinline autoplay '
+                    f'preload="metadata" style="width:100%; height:100%; object-fit:cover; display:block;"></video>'
+                    f'<div class="vbadge">&#9654; VIDEO</div>'
+                )
+            elif mime.startswith("image/"):
+                with Image.open(io.BytesIO(item["data"])) as source:
+                    photo = ImageOps.exif_transpose(source).convert("RGB")
+                    photo.thumbnail((900, 900), Image.Resampling.LANCZOS)
+                    buffer = io.BytesIO()
+                    photo.save(buffer, format="JPEG", quality=82, optimize=True)
+                encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+                media = (
+                    f'<img src="data:image/jpeg;base64,{encoded}" alt="Squad memory" '
+                    f'style="width:100%; height:100%; object-fit:cover; display:block;">'
+                )
+            else:
+                continue
+        except Exception:
+            continue
+        tiles.append(f'<div class="tile">{media}<div class="credit">{uploader_name}</div></div>')
+    if not tiles:
+        return ""
+    return f"""<style>
+        .collage {{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; }}
+        .collage .tile {{ position:relative; aspect-ratio:1/1; overflow:hidden; border-radius:14px; background:#080a0f;
+                          border:1px solid rgba(255,255,255,.12); }}
+        .collage .credit {{ position:absolute; left:8px; bottom:8px; padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.62);
+                            color:#fff; font-size:12px; font-weight:700; font-family:Arial,sans-serif; }}
+        .collage .vbadge {{ position:absolute; right:8px; top:8px; padding:3px 8px; border-radius:99px; background:rgba(240,0,212,.85);
+                            color:#fff; font-size:10px; font-weight:800; font-family:Arial,sans-serif; letter-spacing:.05em; }}
+    </style>
+    <div class="collage">{''.join(tiles)}</div>"""
+
+
 def build_memory_reel_html(image_files) -> str:
     """Build a lightweight, autoplaying photo reel from uploaded images."""
     frames = []
@@ -3220,25 +3264,12 @@ def render_memory_capsule_tab(stats: dict) -> None:
                 unsafe_allow_html=True,
             )
 
-            image_files = [
-                item
-                for item in shared_media
-                if item["type"].startswith("image/")
-            ]
-            video_files = [
-                item for item in shared_media
-                if item["type"].startswith("video/")
-            ]
-            if image_files:
-                st.caption("Your squad photos are playing as an aftermovie reel:")
-                reel_html = build_memory_reel_html(image_files)
-                if reel_html:
-                    st.html(reel_html)
-                if len(image_files) > 12:
-                    st.caption("The reel shows the first 12 photos.")
-            for video_index, video in enumerate(video_files, start=1):
-                st.caption(f"Squad video {video_index}: {html.escape(video['name'])}")
-                st.video(video["data"], format=video["type"])
+            collage_html = build_memory_collage_html(
+                [m for m in shared_media if m["type"].startswith(("image/", "video/"))]
+            )
+            if collage_html:
+                st.caption("Your squad's photos and clips, together in one collage:")
+                st.html(collage_html)
         else:
             with st.container(key="capsule_lock_card"):
                 st.markdown(
