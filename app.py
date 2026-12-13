@@ -1036,6 +1036,15 @@ h1, h2, h3, h4 {{
     color: #D8C27E;
 }}
 
+.kpi-mini:nth-child(1) {{
+    background: linear-gradient(135deg, rgba(168,85,247,0.19), rgba(255,255,255,0.04)), rgba(14,15,20,0.48);
+    border-color: rgba(168, 85, 247, 0.42);
+}}
+
+.kpi-mini:nth-child(1) .kpi-mini-label {{
+    color: #C9A7F0;
+}}
+
 .st-key-bp_topbar div[role="radiogroup"] {{
     width: 100% !important;
     display: flex !important;
@@ -2063,6 +2072,10 @@ div[class*="st-key-vibe_generate_invite_btn"] div.stButton > button[kind]:focus 
 }}
 .kpi-strip .kpi-mini:nth-child(3) {{
     background: rgba(24, 22, 16, 0.78) !important;
+    background-image: none !important;
+}}
+.kpi-strip .kpi-mini:nth-child(1) {{
+    background: rgba(22, 16, 28, 0.78) !important;
     background-image: none !important;
 }}
 .kpi-strip .kpi-mini::before,
@@ -3099,6 +3112,43 @@ def render_mystery_drops_tab(stats: dict) -> None:
             if unlocked:
                 if st.button("Reveal QR Pass", key=f"drop_{drop['id']}", type="secondary"):
                     st.session_state.revealed_drop = drop["code"]
+
+    st.markdown(
+        "<div style='margin:28px 0 12px; font:700 .72rem JetBrains Mono,monospace; letter-spacing:.12em; color:#94A3B8;'>MORE MYSTERY DROPS · UNLOCKING LATER</div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        """<style>
+        div[class*="st-key-future_drop_card_"] { position:relative; min-height:170px; padding:16px 18px; overflow:hidden; background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),linear-gradient(155deg,#2A2D33 0%,#1B1D22 55%,#141519 100%); border:1px solid #3A3D44; border-top-color:#565A63; border-bottom-color:#0B0C0E; border-radius:12px; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.45),0 3px 0 #0A0B0D,0 16px 30px rgba(0,0,0,.55); }
+        div[class*="st-key-future_drop_card_"] [data-testid="stElementContainer"]:has(button) *, div[class*="st-key-future_drop_card_"] [data-testid="stElementContainer"]:has(button) { border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
+        div[class*="st-key-future_drop_card_"] [data-testid="stElementContainer"]:has(button) { position:absolute !important; left:50% !important; top:50% !important; transform:translate(-50%,-50%) !important; z-index:5; width:auto !important; margin:0 !important; background:transparent !important; }
+        div[class*="st-key-future_drop_card_"] [data-testid="stButton"], div[class*="st-key-future_drop_card_"] div.stButton { background:transparent !important; width:auto !important; margin:0 !important; padding:0 !important; display:flex; align-items:center; justify-content:center; }
+        div[class*="st-key-future_drop_card_"] div.stButton > button, div[class*="st-key-future_drop_card_"] div.stButton > button:disabled, div[class*="st-key-future_drop_card_"] div.stButton > button:hover { width:auto !important; height:auto !important; min-height:0 !important; min-width:0 !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; color:#FFFFFF !important; opacity:1 !important; cursor:not-allowed !important; line-height:1 !important; filter:drop-shadow(0 2px 8px rgba(0,0,0,.65)); }
+        div[class*="st-key-future_drop_card_"] div.stButton > button::before, div[class*="st-key-future_drop_card_"] div.stButton > button::after { display:none !important; content:none !important; }
+        div[class*="st-key-future_drop_card_"] div.stButton > button *, div[class*="st-key-future_drop_card_"] div.stButton > button [data-testid="stIconMaterial"] { font-size:3.5rem !important; width:3.5rem !important; height:3.5rem !important; line-height:1 !important; color:#FFFFFF !important; background:transparent !important; }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+    future_drops = [
+        ("DROP 04", "HIDDEN AFTERPARTY LOCATION", "A secret late-night spot is waiting for your squad."),
+        ("DROP 05", "SQUAD SURPRISE", "Unlock a special festival moment together."),
+        ("DROP 06", "THE FINAL SECRET", "One last surprise will be revealed at the right time."),
+    ]
+    future_cols = st.columns(3, gap="medium")
+    for index, (col, (drop_label, hidden_title, hidden_desc)) in enumerate(zip(future_cols, future_drops), start=4):
+        with col:
+            with st.container(key=f"future_drop_card_{index}"):
+                st.markdown(
+                    f"""
+  <div style="font:700 .66rem 'JetBrains Mono',monospace; letter-spacing:.12em; color:#94A3B8;">{drop_label} · CLASSIFIED</div>
+  <div style="margin-top:14px; filter:blur(5px); user-select:none;">
+    <div style="font:800 1rem 'Space Grotesk',sans-serif; color:#E2E8F0;">{hidden_title}</div>
+    <div style="margin-top:8px; font:500 .82rem 'Outfit','Space Grotesk',sans-serif; line-height:1.4; color:#CBD5E1;">{hidden_desc}</div>
+  </div>
+""",
+                    unsafe_allow_html=True,
+                )
+                st.button(":material/lock:", key=f"future_drop_lock_{index}", disabled=True)
 
     if st.session_state.revealed_drop:
         st.markdown(

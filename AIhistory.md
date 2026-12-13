@@ -1,108 +1,4 @@
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 SQ△D — Coding Conversation
 Chronological prompt-and-response transcript starting when implementation of the SQ△D application began. Earlier brainstorming and idea selection are excluded. Original wording, code, and technical exchanges are preserved.
 
@@ -204,7 +100,7 @@ color: {PURE_BLACK};
 </style>
 """, unsafe_allow_html=True)
 
-2. Inițializare State (Datele găștii în memorie)
+1. Inițializare State (Datele găștii în memorie)
 if "squad_name" not in st.session_state:
 st.session_state.squad_name = "COSTINEȘTI BOYZ"
 if "members" not in st.session_state:
@@ -237,13 +133,14 @@ tabs = st.tabs([
 ==========================================
 TAB 1: STREAK / SQUAD METER + SPLIT & LOCK
 ==========================================
+
 with tabs[0]:
 st.subheader("Misiunea Găștii & Split-Lock Pricing")
 
 c1, c2 = st.columns([1.2, 1])
 with c1:
     st.session_state.squad_name = st.text_input("Numele Găștii", st.session_state.squad_name)
-    
+
     # Buton de simulare pentru Demo Live
     st.markdown("**Simulare Demo Live (Adaugă prieteni pe link-ul tău):**")
     b1, b2 = st.columns(2)
@@ -275,7 +172,7 @@ with c1:
 with c2:
     paid_count = sum(1 for m in st.session_state.members if m["paid"])
     total_count = len(st.session_state.members)
-    
+
     st.markdown(f"""
         <div class='squad-card'>
             <span class='yellow-badge'>⏳ SPLIT & LOCK ACTIV: 47h 58m RĂMASE</span>
@@ -292,13 +189,16 @@ with c2:
     st.markdown(f"{'✅' if paid_count >= 2 else '🔒'} **2 Prieteni:** Preț Early Bird blocat pentru toată gașca")
     st.markdown(f"{'✅' if paid_count >= 4 else '🔒'} **4 Prieteni:** **FAST-LANE GRATUIT** la intrarea în festival")
     st.markdown(f"{'✅' if paid_count >= 6 else '🔒'} **6 Prieteni:** **50 RON CREDIT PE BRĂȚARĂ** pentru fiecare + Acces Secret Bar")
+
 ==========================================
 TAB 2: VIBE CARD (SPOTIFY WRAPPED STYLE)
 ==========================================
+
 with tabs[1]:
 st.subheader("Squad Vibe Card (Shareable Story)")
 
 # Calcul compatibilitate muzicală
+
 all_artists = [a for m in st.session_state.members for a in m["artists"]]
 top_artist = max(set(all_artists), key=all_artists.count) if all_artists else "Travis Scott"
 compat_score = min(65 + len(st.session_state.members) * 6, 99)
@@ -328,10 +228,12 @@ with col_info:
     st.write("Fiecare membru al găștii primește acest card generat automat cu identitatea vizuală a festivalului.")
     st.info("📲 **1-Click Share to Instagram Story** → Link-ul de pe card duce direct în pagina de Split & Lock a găștii.")
     if st.button("Generează Link de Invitație Unic"):
-        st.code(f"https://sqad.live/join/{st.session_state.squad_name.lower().replace(' ', '-')}-vip26")
+        st.code(f"<https://sqad.live/join/{st.session_state.squad_name.lower().replace(>' ', '-')}-vip26")
 ==========================================
+
 TAB 3: MYSTERY DROPS (FOMO IN FESTIVAL)
 ==========================================
+
 with tabs[2]:
 st.subheader("Mystery Drops & Secret Quests în Festival")
 paid_count = sum(1 for m in st.session_state.members if m["paid"])
@@ -366,8 +268,10 @@ with d3:
         </div>
     """, unsafe_allow_html=True)
 ==========================================
+
 TAB 4: POST-FESTIVAL MEMORY CAPSULE
 ==========================================
+
 with tabs[3]:
 st.subheader("Squad Memory Capsule (Retenție Ediția Următoare)")
 st.write("Toate pozele/clipurile făcute de gașcă în festival rămân blocate într-o capsulă comună până luni dimineață.")
@@ -377,7 +281,7 @@ with c_cap1:
     uploaded = st.file_uploader("Încarcă amintiri din festival în capsula găștii", accept_multiple_files=True)
     if st.button("🔓 Simulează Luni Dimineață: Deblochează Capsula & Aftermovie"):
         st.session_state.capsule_unlocked = True
-        
+
 with c_cap2:
     if st.session_state.capsule_unlocked:
         st.markdown(f"""
@@ -395,8 +299,10 @@ with c_cap2:
     else:
         st.info("🔒 Capsula este sigilată până la finalul festivalului. (Apasă butonul din stânga pentru demo).")
 ==========================================
+
 TAB 5: ORGANIZER ROI DASHBOARD
 ==========================================
+
 with tabs[4]:
 st.subheader("Impact Financiar & Viralitate (Panou Organizator)")
 
@@ -409,6 +315,7 @@ with s3:
     bonus_credit = st.slider("Credit Bonus Brățară la 6 prieteni (RON)", 0, 150, 50)
 
 # Calcule ROI (Costul real al creditului pe brățară e ~30% din valoarea lui nominală)
+
 real_cost_bonus = bonus_credit * 0.30
 revenue_per_new_friend = ticket_price + avg_bar_spend
 net_gain_per_referral = revenue_per_new_friend - real_cost_bonus
@@ -587,7 +494,7 @@ st.subheader("Squad Mission & Split-Lock Pricing")
 c1, c2 = st.columns([1.2, 1])
 with c1:
     st.session_state.squad_name = st.text_input("Squad Name", st.session_state.squad_name)
-    
+
     st.markdown("**Live Demo Simulation (Add friends via your invite link):**")
     b1, b2 = st.columns(2)
     with b1:
@@ -617,7 +524,7 @@ with c1:
 
 with c2:
     paid_count = sum(1 for m in st.session_state.members if m["paid"])
-    
+
     st.markdown(f"""
         <div class='squad-card'>
             <span class='yellow-badge'>⏳ SPLIT & LOCK ACTIVE: 47h 58m LEFT</span>
@@ -665,7 +572,7 @@ with col_info:
     st.write("Every squad member receives an auto-generated card matching the festival's visual identity.")
     st.info("📲 **1-Click Share to Instagram Story** → The sticker link routes directly to your squad's Split & Lock page.")
     if st.button("Generate Unique Invite Link"):
-        st.code(f"https://sqad.live/join/{st.session_state.squad_name.lower().replace(' ', '-')}-vip26")
+        st.code(f"<https://sqad.live/join/{st.session_state.squad_name.lower().replace(>' ', '-')}-vip26")
 with tabs[2]:
 st.subheader("In-Festival Mystery Drops & Secret Quests")
 paid_count = sum(1 for m in st.session_state.members if m["paid"])
@@ -708,7 +615,7 @@ with c_cap1:
     uploaded = st.file_uploader("Upload festival memories to your squad capsule", accept_multiple_files=True)
     if st.button("🔓 Simulate Monday Morning: Unlock Capsule & Aftermovie"):
         st.session_state.capsule_unlocked = True
-        
+
 with c_cap2:
     if st.session_state.capsule_unlocked:
         st.markdown(f"""
@@ -769,7 +676,9 @@ streamlit run app.py
 Opțional: Dacă vrei neapărat să îl poți porni scriind ./app.py (și să se deschidă automat în browser), adaugă această linie chiar pe prima linie din app.py și salvează cu formatare Linux (LF, nu CRLF):
 
 Python
-#!/usr/bin/env -S streamlit run
+
+# !/usr/bin/env -S streamlit run
+
 Apoi rulează o singură dată în terminal:
 
 Bash
@@ -788,7 +697,7 @@ leave this field blank.
 
 Email:
 
-You can find our privacy policy at https://streamlit.io/privacy-policy
+You can find our privacy policy at <https://streamlit.io/privacy-policy>
 
 Summary:
 
@@ -808,9 +717,9 @@ gatherUsageStats = false
 
 You can now view your Streamlit app in your browser.
 
-Local URL: http://localhost:8501
+Local URL: <http://localhost:8501>
 
-Network URL: http://172.23.250.79:8501
+Network URL: <http://172.23.250.79:8501>
 
 Help agents write better Streamlit apps?
 
@@ -818,11 +727,11 @@ Install the official Streamlit skills by running streamlit skills in your termin
 
 Detected WSL. Using poll-based file watching for better compatibility. To force watchdog, set server.fileWatcherType = "watchdog".
 
-gio: http://localhost:8501: Operation not supported
+gio: <http://localhost:8501>: Operation not supported
 
 ^C Stopping...
 
-Aplicația funcționează perfect! Mesajul gio: http://localhost:8501: Operation not supported apare doar pentru că ești în WSL (Windows Subsystem for Linux) și Linux nu știe să deschidă automat browserul din Windows.
+Aplicația funcționează perfect! Mesajul gio: <http://localhost:8501>: Operation not supported apare doar pentru că ești în WSL (Windows Subsystem for Linux) și Linux nu știe să deschidă automat browserul din Windows.
 
 Ce ai de făcut acum:
 Pornește din nou comanda în terminal (și nu apăsa Ctrl+C decât când vrei să oprești serverul):
@@ -830,7 +739,7 @@ Pornește din nou comanda în terminal (și nu apăsa Ctrl+C decât când vrei s
 Bash
 streamlit run app.py
 Deschide manual Chrome / Edge / Brave pe Windows și intră la adresa:
-http://localhost:8501
+<http://localhost:8501>
 
 Bonus: Dacă vrei să se deschidă browserul din Windows automat când rulezi comanda
 Rulează o singură dată această comandă în terminalul WSL:
@@ -911,7 +820,7 @@ Cum accesezi de pe alt laptop/telefon:
 
 localhost:8501 merge doar pe laptopul tău (cel pe care rulează codul).
 
-Ca să vadă și colegul tău (de pe laptopul sau telefonul lui, conectat la același Wi-Fi), trebuie să intre pe Network URL pe care ți-l afișează Streamlit în terminal când îl pornești (arată ceva de genul: http://192.168.x.x:8501).
+Ca să vadă și colegul tău (de pe laptopul sau telefonul lui, conectat la același Wi-Fi), trebuie să intre pe Network URL pe care ți-l afișează Streamlit în terminal când îl pornești (arată ceva de genul: <http://192.168.x.x:8501>).
 
 Ce se întâmplă când modifici codul (app.py):
 
@@ -923,13 +832,13 @@ Datele introduse (st.session_state): Fiecare dispozitiv/tab are propria lui sesi
 
 iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ git push -u origin main
 
-Username for 'https://github.com': girlbossiustina03
+Username for '<https://github.com>': girlbossiustina03
 
-Password for 'https://girlbossiustina03@github.com':
+Password for '<https://girlbossiustina03@github.com>':
 
 remote: Invalid username or token. Password authentication is not supported for Git operations.
 
-fatal: Authentication failed for 'https://github.com/girlbossiustina03/sq-d.git/'
+fatal: Authentication failed for '<https://github.com/girlbossiustina03/sq-d.git/>'
 
 iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ de ce
 
@@ -1040,7 +949,7 @@ Trimite-i colegului tău aceste 3 comenzi exacte să le ruleze în terminalul lu
 
 Leagă repo-ul tău original ca upstream (se face o singură dată):
 Bash
-git remote add upstream https://github.com/girlbossiustina03/sq-d.git
+git remote add upstream <https://github.com/girlbossiustina03/sq-d.git>
 2. Aduce ultimele modificări de la tine și le actualizează în proiectul lui:
 
 Bash
@@ -1055,13 +964,13 @@ Nu mai lucrați pe fork-uri — pierdeți timp cu Sync fork și upstream.
 
 Intră pe repo-ul tău (girlbossiustina03/sq-d) → Settings → Collaborators → Add people și adaugă username-ul colegului tău.
 
-El își clonează direct repo-ul tău (git clone https://github.com/girlbossiustina03/sq-d.git), iar de atunci înainte amândoi folosiți doar git pull și git push pe același repo.
+El își clonează direct repo-ul tău (git clone <https://github.com/girlbossiustina03/sq-d.git>), iar de atunci înainte amândoi folosiți doar git pull și git push pe același repo.
 
 iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ git push -u origin main
 
-Username for 'https://github.com': girlbossiustina03
+Username for '<https://github.com>': girlbossiustina03
 
-Password for 'https://girlbossiustina03@github.com':
+Password for '<https://girlbossiustina03@github.com>':
 
 branch 'main' set up to track 'origin/main'.
 
@@ -1130,7 +1039,7 @@ Pasul 1: Adaugă fork-ul colegului ca sursă secundară (faci asta o singură da
 (Înlocuiește USERNAME_COLEG cu numele lui de pe GitHub)
 
 Bash
-git remote add coleg https://github.com/USERNAME_COLEG/sq-d.git
+git remote add coleg <https://github.com/USERNAME_COLEG/sq-d.git>
 Pasul 2: De fiecare dată când el dă push pe fork, tu rulezi aceste 3 comenzi ca să aduci codul lui și să îl urci pe repo-ul tău:
 
 Bash
@@ -1150,8 +1059,8 @@ Rulează aceste două comenzi în terminalul tău (înlocuind cu datele contului
 
 Bash
 git config --global user.name "girlbossiustina03"
-git config --global user.email "EMAILUL_CONTULUI_GIRLBOSSIUSTINA03@gmail.com"
-(Dacă nu mai știi ce email ai pe girlbossiustina03, poți folosi emailul privat oficial oferit de GitHub, care merge garantat: girlbossiustina03@users.noreply.github.com)
+git config --global user.email "<EMAILUL_CONTULUI_GIRLBOSSIUSTINA03@gmail.com>"
+(Dacă nu mai știi ce email ai pe girlbossiustina03, poți folosi emailul privat oficial oferit de GitHub, care merge garantat: <girlbossiustina03@users.noreply.github.com>)
 
 Opțional (recomandat): Văd în poză că s-a urcat și folderul pycache. Ca să nu încarci repo-ul cu fișiere temporare de Python, poți crea un fișier .gitignore rulând:
 image_56c028.png
@@ -1171,7 +1080,7 @@ Pentru a rescrie istoricul acelor 4 commit-uri (6060fe7, 9937346, 88af99b, 3788e
 image_57162a.png
 
 Setează numele și emailul contului girlbossiustina03 în terminal:
-(Înlocuiește EMAILUL_TAU cu adresa exactă de email de pe contul girlbossiustina03 — sau folosește girlbossiustina03@users.noreply.github.com):
+(Înlocuiește EMAILUL_TAU cu adresa exactă de email de pe contul girlbossiustina03 — sau folosește <girlbossiustina03@users.noreply.github.com>):
 Bash
 git config --global user.name "girlbossiustina03"
 git config --global user.email "EMAILUL_TAU"
@@ -1220,24 +1129,24 @@ Uite o metodă directă, fără editor de text, care le rezolvă garantat:
 Rulează aceste 3 comenzi pe rând în terminal (folosind emailul intern oficial GitHub pentru contul tău girlbossiustina03, care este 100% recunoscut de GitHub):
 Bash
 git config --global user.name "girlbossiustina03"
-git config --global user.email "girlbossiustina03@users.noreply.github.com"
+git config --global user.email "<girlbossiustina03@users.noreply.github.com>"
 git filter-branch -f --env-filter '
 export GIT_AUTHOR_NAME="girlbossiustina03"
-export GIT_AUTHOR_EMAIL="girlbossiustina03@users.noreply.github.com"
+export GIT_AUTHOR_EMAIL="<girlbossiustina03@users.noreply.github.com>"
 export GIT_COMMITTER_NAME="girlbossiustina03"
-export GIT_COMMITTER_EMAIL="girlbossiustina03@users.noreply.github.com"
+export GIT_COMMITTER_EMAIL="<girlbossiustina03@users.noreply.github.com>"
 ' HEAD~4..HEAD
 2. Trimite modificările pe GitHub:
 
 Bash
 git push --force origin main
 3. Verifică în terminal înainte să te uiți pe site:
-Rulează git log -n 5 — dacă vezi Author: girlbossiustina03 girlbossiustina03@users.noreply.github.com la toate ultimele commit-uri, dă un Refresh (F5) pe pagina de GitHub și vor fi actualizate.
+Rulează git log -n 5 — dacă vezi Author: girlbossiustina03 <girlbossiustina03@users.noreply.github.com> la toate ultimele commit-uri, dă un Refresh (F5) pe pagina de GitHub și vor fi actualizate.
 
 Prompt 7
 nu sutn actuaoizate tot celalt cont e
 Response 7
-Hai să vedem ce s-a întâmplat și de ce GitHub încă afișează iustmust03. Sunt două motive posibile: fie există o configurare locală doar pentru acest folder (care suprascrie --global), fie emailul noreply are un ID numeric în față pe GitHub-ul tău (gen 12345678+girlbossiustina03@users.noreply.github.com).
+Hai să vedem ce s-a întâmplat și de ce GitHub încă afișează iustmust03. Sunt două motive posibile: fie există o configurare locală doar pentru acest folder (care suprascrie --global), fie emailul noreply are un ID numeric în față pe GitHub-ul tău (gen <12345678+girlbossiustina03@users.noreply.github.com>).
 
 Rulează aceste 3 comenzi pe rând ca să rezolvăm definitiv și să vedem ce e acolo:
 
@@ -1245,7 +1154,7 @@ Vezi ce autor apare acum în istoricul local și ce email folosești:
 Bash
 git log -n 5 --format="%h - %an <%ae>"
 2. Șterge orice setare locală ascunsă din acest repo și setează emailul real al contului girlbossiustina03:
-(Intră pe GitHub → Settings → Emails și copiază exact adresa de email pe care o ai acolo — fie cea Gmail/Yahoo cu care ai făcut contul girlbossiustina03, fie cea completă cu cifre +girlbossiustina03@users.noreply.github.com):
+(Intră pe GitHub → Settings → Emails și copiază exact adresa de email pe care o ai acolo — fie cea Gmail/Yahoo cu care ai făcut contul girlbossiustina03, fie cea completă cu cifre <+girlbossiustina03@users.noreply.github.com>):
 
 Bash
 git config --local --unset user.name
@@ -1282,7 +1191,7 @@ Poți rezolva asta în 30 de secunde, fără să mai rescrii istoricul din termi
 
 Intră pe GitHub în browser → click pe poza ta de profil (dreapta sus) → Settings → Emails (în meniul din stânga).
 
-La căsuța Add email address, adaugă exact adresa de email pe care ai folosit-o la comanda git config (de exemplu girlbossiustina03@users.noreply.github.com sau adresa exactă pe care ai scris-o în terminal) și apasă Add (sau verifică care este emailul tău Primary acolo).
+La căsuța Add email address, adaugă exact adresa de email pe care ai folosit-o la comanda git config (de exemplu <girlbossiustina03@users.noreply.github.com> sau adresa exactă pe care ai scris-o în terminal) și apasă Add (sau verifică care este emailul tău Primary acolo).
 
 Dacă vrei să folosești emailul tău principal de pe cont pentru viitoarele commit-uri (ca să apară poza automat de acum înainte), rulează în terminal:
 
@@ -1293,11 +1202,11 @@ image_5728ec.png
 
 vr sa vad poza si acum
 
-Ca să îți apară și poza ta de profil pe acele commit-uri deja făcute, trebuie să folosești adresa exactă de email de pe contul tău de GitHub (cea cu care te loghezi sau cea completă cu cifre din GitHub → Settings → Emails, de forma 12345678+girlbossiustina03@users.noreply.github.com).
+Ca să îți apară și poza ta de profil pe acele commit-uri deja făcute, trebuie să folosești adresa exactă de email de pe contul tău de GitHub (cea cu care te loghezi sau cea completă cu cifre din GitHub → Settings → Emails, de forma <12345678+girlbossiustina03@users.noreply.github.com>).
 
 Verifică adresa exactă pe GitHub:
 
-Intră pe GitHub → Settings → Emails și copiază exact adresa ta principală (sau cea noreply care are un număr urmat de +girlbossiustina03@users.noreply.github.com).
+Intră pe GitHub → Settings → Emails și copiază exact adresa ta principală (sau cea noreply care are un număr urmat de <+girlbossiustina03@users.noreply.github.com>).
 
 Rulează comenzile de mai jos în terminal (înlocuind EMAILUL_TAU_REAL cu adresa copiată la pasul 1):
 
@@ -1374,7 +1283,7 @@ Abia după ce el apasă Create pull request, îți apare și ție notificarea î
 Varianta și mai rapidă: O aduci tu direct din terminal (fără niciun Pull Request)
 Dacă nu vrei să aștepți după el să apese prin meniuri, o poți trage tu direct din terminalul tău în 10 secunde (înlocuind USERNAME_COLEG cu numele lui real de pe GitHub):
 Bash
-git pull https://github.com/USERNAME_COLEG/sq-d.git main
+git pull <https://github.com/USERNAME_COLEG/sq-d.git> main
 git push origin main
 (Dacă îți dă eroare de conflict la git pull, dă-mi copy-paste la ce scrie în terminal și rezolvăm imediat).
 
@@ -1384,7 +1293,7 @@ Response 10
 Ca să lucrați direct amândoi pe același proiect fără fork-uri, Pull Request-uri sau Merge-uri manuale, trebuie să îl adaugi ca Collaborator pe repo-ul tău, iar el să schimbe destinația (origin) din fork-ul lui către repo-ul tău.
 
 Pasul 1: Tu îl adaugi ca Collaborator (30 secunde)
-Intră pe repo-ul tău: https://github.com/girlbossiustina03/sq-d
+Intră pe repo-ul tău: <https://github.com/girlbossiustina03/sq-d>
 
 Dă click pe Settings (sus în dreapta) → Collaborators (în meniul din stânga).
 
@@ -1396,7 +1305,7 @@ Pasul 2: El schimbă destinația din terminalul lui (10 secunde)
 Ca să nu șteargă ce a lucrat deja în folderul lui, spune-i să ruleze această comandă în terminalul lui (în folderul proiectului):
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 Cum lucrați amândoi de acum înainte (fără Merge, fără Fork):
 Când unul dintre voi vrea să urce modificările:
 
@@ -1411,7 +1320,7 @@ Bash
 git pull origin main
 pai si acum cum isi urca
 
-După ce a acceptat invitația de Collaborator și a rulat git remote set-url origin https://github.com/girlbossiustina03/sq-d.git, colegul tău își urcă modificările rulând aceste 4 comenzi în terminalul lui (în folderul proiectului):
+După ce a acceptat invitația de Collaborator și a rulat git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>, colegul tău își urcă modificările rulând aceste 4 comenzi în terminalul lui (în folderul proiectului):
 
 Bash
 git add .
@@ -1469,7 +1378,7 @@ Ca să adauge direct peste main-ul tău fără niciun alt branch, problema din t
 Spune-i colegului tău să ruleze exact acest set de comenzi în terminalul lui (în folderul proiectului). Acest set rezolvă automat conflictele de istoric și păstrează modificările lui deasupra modificărilor tale:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git add .
 git commit -m "modificari coleg"
 git pull origin main --allow-unrelated-histories -X ours
@@ -1501,7 +1410,7 @@ Dacă a rulat deja git add . și git commit la o încercare anterioară, modific
 Rezolvare: Să sară peste git add și git commit și să ruleze direct:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git pull origin main --allow-unrelated-histories -X ours
 git push origin main
 Cum verifică rapid care dintre cele 3 este?
@@ -1521,7 +1430,7 @@ Pasul 1: Tu îi adaugi modificările lui direct din terminalul tău
 Spune-i colegului doar să dea git push pe fork-ul lui (așa cum a făcut până acum), iar tu rulezi aceste 2 comenzi în terminalul tău (înlocuind USERNAME_COLEG cu numele lui de pe GitHub):
 
 Bash
-git pull https://github.com/USERNAME_COLEG/sq-d.git main --allow-unrelated-histories -X theirs
+git pull <https://github.com/USERNAME_COLEG/sq-d.git> main --allow-unrelated-histories -X theirs
 git push origin main
 (Comanda asta îi ia tot ce a lucrat el, le lipește automat peste proiectul tău fără să te blocheze în conflicte și le urcă pe main-ul tău).
 
@@ -1529,7 +1438,7 @@ Pasul 2: Ca să nu vi se mai întâmple asta niciodată (curățați legătura l
 Imediat după ce ai rulat tu comenzile de la Pasul 1, spune-i colegului tău să ruleze aceste 3 comenzi în terminalul lui ca să își sincronizeze laptopul cu noul tău main (și să scape de vechiul fork):
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 Gata! Din acest moment aveți fix același istoric, sunteți pe același repo (girlbossiustina03/sq-d) și amândoi folosiți doar git pull și git push, fără fork-uri și fără Pull Request-uri.
@@ -1546,7 +1455,7 @@ remote: Total 34 (delta 5), reused 30 (delta 3), pack-reused 0 (from 0)
 
 Unpacking objects: 100% (34/34), 354.21 KiB | 993.00 KiB/s, done.
 
-From https://github.com/adrianes03/sq-d
+From <https://github.com/adrianes03/sq-d>
 
 branch main -> FETCH_HEAD
 hint: You have divergent branches and need to specify how to reconcile them.
@@ -1580,11 +1489,11 @@ Eroarea fatal: Need to specify how to reconcile divergent branches a apărut la 
 Rulează aceste 2 comenzi exacte în terminalul tău chiar acum (cu --no-rebase adăugat):
 
 Bash
-git pull https://github.com/adrianes03/sq-d.git main --no-rebase --allow-unrelated-histories -X theirs
+git pull <https://github.com/adrianes03/sq-d.git> main --no-rebase --allow-unrelated-histories -X theirs
 git push origin main
 Ce se întâmplă când le rulezi:
 
-Se poate deschide un editor de text (nano/vim) care îți cere să confirmi mesajul de merge (Merge branch 'main' of https://github.com/adrianes03/sq-d).
+Se poate deschide un editor de text (nano/vim) care îți cere să confirmi mesajul de merge (Merge branch 'main' of <https://github.com/adrianes03/sq-d>).
 
 Dacă e nano: apasă Ctrl + X.
 
@@ -1595,7 +1504,7 @@ Imediat după, git push origin main îți urcă codul combinat pe repo-ul tău p
 După ce îți merge ție, spune-i lui adrianes03 să ruleze astea 3 comenzi la el ca să se alinieze definitiv cu repo-ul tău:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 
@@ -1608,7 +1517,7 @@ Rulează aceste 4 comenzi exacte pe rând:
 
 Bash
 git config pull.rebase false
-git fetch https://github.com/adrianes03/sq-d.git main
+git fetch <https://github.com/adrianes03/sq-d.git> main
 git merge FETCH_HEAD --allow-unrelated-histories -X theirs --no-edit
 git push origin main
 De ce va merge acum:
@@ -1621,7 +1530,7 @@ git push origin main le urcă pe repo-ul tău principal.
 Imediat după ce ai dat git push origin main, spune-i lui adrianes03 să ruleze astea 3 comenzi la el ca să aveți fix același proiect:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 zjce alrady
@@ -1638,7 +1547,7 @@ Ce urmează acum (ultimul pas pentru adrianes03):
 Spune-i să ruleze aceste 3 comenzi în terminalul lui ca să își lege folderul direct de repo-ul tău și să nu mai folosească fork-ul:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 De acum înainte, amândoi folosiți doar git pull și git push pe același repo.
@@ -1658,7 +1567,7 @@ git config --global user.email "EMAILUL_LUI_ADRIANES03"
 2. Leagă folderul direct de repo-ul tău:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 3. Salvează modificările lui și le urcă peste ale tale:
 
 Bash
@@ -1687,7 +1596,7 @@ Bash
 git config --global user.name "adrianes03"
 git config --global user.email "EMAILUL_LUI_ADRIANES03"
 2. Codul lui a ajuns la tine prin fetch + merge rulat de TINE
-Când ai rulat tu git fetch https://github.com/adrianes03/sq-d.git și git merge, dacă el avea în Git-ul lui un email care nu este înregistrat pe contul lui de GitHub (de exemplu un email local de Windows gen adrian@DESKTOP-123), GitHub nu știe cui aparține acel email și nu îl afișează la Contributors, chiar dacă commit-ul este acolo.
+Când ai rulat tu git fetch <https://github.com/adrianes03/sq-d.git> și git merge, dacă el avea în Git-ul lui un email care nu este înregistrat pe contul lui de GitHub (de exemplu un email local de Windows gen adrian@DESKTOP-123), GitHub nu știe cui aparține acel email și nu îl afișează la Contributors, chiar dacă commit-ul este acolo.
 
 Cum reparăm asta în 20 de secunde (ca să apară adrianes03 la Contributors):
 Spune-i colegului tău să ruleze la el în terminal:
@@ -1713,14 +1622,14 @@ Ca să scăpați definitiv de fork și să lucreze direct pe proiectul tău, tre
 
 Închide pagina fork-ului (sau îl șterge)
 Să nu mai intre pe github.com/adrianes03/sq-d.
-De acum înainte intră direct pe linkul tău: https://github.com/girlbossiustina03/sq-d.
+De acum înainte intră direct pe linkul tău: <https://github.com/girlbossiustina03/sq-d>.
 
 (Opțional: poate intra în Settings-ul fork-ului lui -> jos de tot la Delete this repository ca să nu îl mai încurce).
 
 Rupe legătura cu fork-ul din terminalul LUI
 Spune-i să ruleze aceste 4 comenzi în terminalul lui (în folderul proiectului) ca să își lege laptopul direct de repo-ul tău și să se alinieze cu tine:
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 git branch --set-upstream-to=origin/main main
@@ -1753,7 +1662,7 @@ Codul lui a intrat pe main-ul tău (de aceea site-ul demo s-a actualizat automat
 Pe GitHub, în lista de commit-uri, acel merge apare ca un singur commit făcut de tine (cu mesajul Merge commit '...'), și de aceea nu vezi numele sau poza lui adrianes03 în lista de sus, deși codul lui este acolo în fișiere.
 
 Cum verifici în 5 secunde pe GitHub:
-Intră pe https://github.com/girlbossiustina03/sq-d și deschide direct fișierul pe care l-a modificat el (de exemplu app.py).
+Intră pe <https://github.com/girlbossiustina03/sq-d> și deschide direct fișierul pe care l-a modificat el (de exemplu app.py).
 
 Vei vedea că codul lui este deja acolo în fișier!
 
@@ -1761,7 +1670,7 @@ Cum faceți ca de acum înainte să apară și EL pe GitHub când modifică:
 Nu mai trage tu codul de la el cu fetch/merge din terminalul tău (pentru că atunci apare sub numele tău). În schimb, el trebuie să dea git push direct din terminalul lui după ce își setează remote-ul:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git pull origin main
 De fiecare dată când el va da git add . → git commit -m "..." → git push origin main din laptopul lui, va apărea direct pe GitHub-ul tău cu numele și poza lui.
 
@@ -1772,7 +1681,7 @@ Asta se întâmplă pentru că pe laptopul lui codul nu s-a actualizat cu ce est
 Spune-i colegului tău să ruleze exact aceste 4 comenzi în terminalul lui (în folderul din VS Code unde lucrează), ca să își aducă instantaneu versiunea cea mai nouă de pe GitHub-ul tău:
 
 Bash
-git remote set-url origin https://github.com/girlbossiustina03/sq-d.git
+git remote set-url origin <https://github.com/girlbossiustina03/sq-d.git>
 git fetch origin
 git reset --hard origin/main
 git branch --set-upstream-to=origin/main main
@@ -1799,7 +1708,7 @@ Trimite-i acești pași simpli:
 Clonează proiectul tău (direct):
 
 Bash
-git clone https://github.com/girlbossiustina03/sq-d.git
+git clone <https://github.com/girlbossiustina03/sq-d.git>
 cd sq-d
 Își setează identitatea lui (o singură dată, ca să apară cu numele și poza lui la commit-uri):
 
@@ -1827,7 +1736,7 @@ Emailul din git config nu coincide cu emailul lui de pe GitHub
 Pe GitHub, un utilizator apare la Contributors doar dacă adresa de email folosită la commit este adăugată și verificată în contul lui de GitHub.
 Cum rezolvă fără să mai rescrie nimic:
 
-Să ruleze git log -1 în terminalul lui și să se uite la linia Author: Nume email@exemplu.com.
+Să ruleze git log -1 în terminalul lui și să se uite la linia Author: Nume <email@exemplu.com>.
 
 Să intre pe GitHub (din contul lui) → Settings → Emails și să adauge exact acel email de la Author (sau să ruleze git config --global user.email "EMAILUL_LUI_REAL_DE_PE_GITHUB" pentru următoarele commit-uri).
 
@@ -1863,11 +1772,11 @@ Nu mai trebuie să modificați absolut nimic — imediat ce GitHub își reîmpr
 
 iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ git push origin main
 
-To https://github.com/girlbossiustina03/sq-d.git
+To <https://github.com/girlbossiustina03/sq-d.git>
 
 ! [rejected] main -> main (non-fast-forward)
 
-error: failed to push some refs to 'https://github.com/girlbossiustina03/sq-d.git'
+error: failed to push some refs to '<https://github.com/girlbossiustina03/sq-d.git>'
 
 hint: Updates were rejected because a pushed branch tip is behind its remote
 
@@ -1895,11 +1804,11 @@ git push origin main – urcă codul combinat pe GitHub.
 
 iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ git push origin main
 
-To https://github.com/girlbossiustina03/sq-d.git
+To <https://github.com/girlbossiustina03/sq-d.git>
 
 ! [rejected] main -> main (non-fast-forward)
 
-error: failed to push some refs to 'https://github.com/girlbossiustina03/sq-d.git'
+error: failed to push some refs to '<https://github.com/girlbossiustina03/sq-d.git>'
 
 hint: Updates were rejected because a pushed branch tip is behind its remote
 
@@ -1913,16 +1822,16 @@ iust@iustina:/mnt/c/Users/iusti/Desktop/sq△d/sq-d$ git pull origin main --no-e
 
 git push origin main
 
-From https://github.com/girlbossiustina03/sq-d
+From <https://github.com/girlbossiustina03/sq-d>
 
 branch main -> FETCH_HEAD
 Already up to date.
 
-To https://github.com/girlbossiustina03/sq-d.git
+To <https://github.com/girlbossiustina03/sq-d.git>
 
 ! [rejected] main -> main (non-fast-forward)
 
-error: failed to push some refs to 'https://github.com/girlbossiustina03/sq-d.git'
+error: failed to push some refs to '<https://github.com/girlbossiustina03/sq-d.git>'
 
 hint: Updates were rejected because a pushed branch tip is behind its remote
 
@@ -1958,13 +1867,13 @@ Last commands done (2 commands done):
 
 pick 6060fe7 Refactor and enhance app.py UI and festival squad features
 
-exec git commit --amend --author="girlbossiustina03 iust1ionescu1@gmail.com" --no-edit
+exec git commit --amend --author="girlbossiustina03 <iust1ionescu1@gmail.com>" --no-edit
 
 Next commands to do (6 remaining commands):
 
 pick 9937346 update
 
-exec git commit --amend --author="girlbossiustina03 iust1ionescu1@gmail.com" --no-edit
+exec git commit --amend --author="girlbossiustina03 <iust1ionescu1@gmail.com>" --no-edit
 
 (use "git rebase --edit-todo" to view and edit)
 
@@ -2021,16 +1930,16 @@ git pull origin main --no-edit
 
 git push origin main
 
-From https://github.com/girlbossiustina03/sq-d
+From <https://github.com/girlbossiustina03/sq-d>
 
 branch main -> FETCH_HEAD
 fatal: refusing to merge unrelated histories
 
-To https://github.com/girlbossiustina03/sq-d.git
+To <https://github.com/girlbossiustina03/sq-d.git>
 
 ! [rejected] main -> main (non-fast-forward)
 
-error: failed to push some refs to 'https://github.com/girlbossiustina03/sq-d.git'
+error: failed to push some refs to '<https://github.com/girlbossiustina03/sq-d.git>'
 
 hint: Updates were rejected because the tip of your current branch is behind
 
@@ -2107,7 +2016,7 @@ Află numele/emailul exact al persoanei din istoric
 Rulează în terminal:
 Bash
 git log --format="%an <%ae>" | sort -u
-(Vei vedea lista exactă de autori, de exemplu: Nume Vechi email@vechi.com).
+(Vei vedea lista exactă de autori, de exemplu: Nume Vechi <email@vechi.com>).
 
 Șterge automat toate commit-urile acelui autor
 Înlocuiește EMAIL_DE_STERS cu emailul (sau numele) afișat la pasul 1 și rulează această comandă (pe o singură linie):
@@ -2730,7 +2639,7 @@ aarch64) ARCH=arm64 ;;
 
 esac
 
-curl -fsSL "https://github.com/anthropics/anthropic-cli/releases/download/v${VERSION}/ant_${VERSION}_${OS}_${ARCH}.tar.gz" \
+curl -fsSL "<https://github.com/anthropics/anthropic-cli/releases/download/v${VERSION}/ant_${VERSION}_${OS}_${ARCH}.tar.gz>" \
 
 | sudo tar -xz -C /usr/local/bin ant
 
@@ -2746,13 +2655,13 @@ Opening your browser to authenticate...
 
 If your browser doesn't open or can't reach this machine, visit the URL below and paste the code here:
 
-https://platform.claude.com/oauth/authorize?client_id=41077d10-94b8-4194-be48-d251e9eb21b4&code_challenge=NR_-Pj5CFABaWh7ZftEP3xZBQ6QuRw9smObmLhyLrpo&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback%3Fapp%3Danthropic-cli&response_type=code&scope=user%3Aprofile+user%3Ainference+user%3Adeveloper&state=MwtphZVqzEZOXO7Grm6bdiYe7i5GH93X9reBkg2zBxc
+<https://platform.claude.com/oauth/authorize?client_id=41077d10-94b8-4194-be48-d251e9eb21b4&code_challenge=NR_-Pj5CFABaWh7ZftEP3xZBQ6QuRw9smObmLhyLrpo&code_challenge_method=S256&redirect_uri=https%3A%2F%2Fplatform.claude.com%2Foauth%2Fcode%2Fcallback%3Fapp%3Danthropic-cli&response_type=code&scope=user%3Aprofile+user%3Ainference+user%3Adeveloper&state=MwtphZVqzEZOXO7Grm6bdiYe7i5GH93X9reBkg2zBxc>
 
 Waiting for authentication...
 
 Code: 55VQAAbTxtGU937f25VPW3K2mZElnBi1rtfQx2HqWJvy9TEx#MwtphZVqzEZOXO7Grm6bdiYe7i5GH93X9reBkg2zBxc
 
-✓ Logged in to iustina’s Individual Org as iustiionescu01@gmail.com (profile "default").
+✓ Logged in to iustina’s Individual Org as <iustiionescu01@gmail.com> (profile "default").
 
 organization: iustina’s Individual Org (845819be-3566-43bf-a6a1-740ece48b336)
 
@@ -2861,7 +2770,7 @@ Nu mai ai nevoie nici măcar de npm — Anthropic are installer nativ direct pen
 Rulează această singură comandă în terminal:
 
 Bash
-curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL <https://claude.ai/install.sh> | bash
 Imediat după ce se termină (10 secunde):
 Reîncarcă terminalul ca să recunoască comanda claude:
 
@@ -2871,7 +2780,7 @@ Pornește Claude Code în folderul proiectului tău:
 
 Bash
 claude
-(Când te întreabă cum vrei să te loghezi, alege Anthropic Console / API și îți va folosi direct creditele din contul tău iustiionescu01@gmail.com).
+(Când te întreabă cum vrei să te loghezi, alege Anthropic Console / API și îți va folosi direct creditele din contul tău <iustiionescu01@gmail.com>).
 
 Foarte important: După ce intri în chat-ul claude, scrie imediat:
 
@@ -2879,21 +2788,21 @@ Plaintext
 /model
 și alege Sonnet (ca să nu îți consume creditele rapid pe Opus).
 
-(Notă: dacă din orice motiv curl -fsSL https://claude.ai/install.sh | bash dă eroare, atunci instalezi Node.js + npm curat cu sudo apt update && sudo apt install -y nodejs npm și apoi sudo npm install -g @anthropic-ai/claude-code).
+(Notă: dacă din orice motiv curl -fsSL <https://claude.ai/install.sh> | bash dă eroare, atunci instalezi Node.js + npm curat cu sudo apt update && sudo apt install -y nodejs npm și apoi sudo npm install -g @anthropic-ai/claude-code).
 
 Prompt 18
 pai si stie ca am credite?
 Response 18
 Da, știe automat!
 
-Dovada este chiar în testul pe care l-ai rulat mai devreme cu ant messages create: a generat răspunsul fără nicio eroare de plată tocmai pentru că a verificat contul iustina’s Individual Org (iustiionescu01@gmail.com) și a văzut că ai sold pozitiv.
+Dovada este chiar în testul pe care l-ai rulat mai devreme cu ant messages create: a generat răspunsul fără nicio eroare de plată tocmai pentru că a verificat contul iustina’s Individual Org (<iustiionescu01@gmail.com>) și a văzut că ai sold pozitiv.
 
 Cum funcționează legătura în Claude Code:
 Când pornești claude pentru prima dată, te va pune să alegi metoda de autentificare:
 
 Selectezi Anthropic Console account (opțiunea pentru API/credite, nu Claude.ai Pro).
 
-Îți deschide un link în browser (exact ca la ant auth login), dai Authorize pe același cont (iustiionescu01@gmail.com) și îi dai paste la cod în terminal.
+Îți deschide un link în browser (exact ca la ant auth login), dai Authorize pe același cont (<iustiionescu01@gmail.com>) și îi dai paste la cod în terminal.
 
 Din acel moment, Claude Code se leagă direct la org-ul tău din Anthropic Console și trage automat din creditele tale la fiecare prompt.
 
@@ -3204,8 +3113,8 @@ Upgrade the Vibe Card share buttons in app.py ("Instagram", "WhatsApp", "Faceboo
 
 Server/Client Vibe Card Image Generation: Generate a crisp, high-res PNG image (1080x1920 story-ratio or card PNG via Pillow / HTML5 <canvas>) of the user's current Vibe Card (showing the SQ▲D! logo, squad code, member vibe tags, tier progress, and neon purple/green/yellow styling).
 Native Instagram Story & WhatsApp Card+Link Sharing (navigator.share + Fallbacks):
-Instagram button: On mobile devices supporting Web Share Level 2 (navigator.canShare({ files: [pngFile] })), trigger navigator.share({ files: [pngFile], title: "Join my SQ▲D!", text: inviteUrl }) so Instagram Stories opens directly with the Vibe Card image loaded; on desktop fallback, auto-download sqad-vibe-card.png, copy the invite URL to clipboard, and open https://www.instagram.com/ with a clear toast "Card downloaded & invite link copied — paste in your Story!".
-WhatsApp button: On mobile, share both files: [pngFile] AND text: f"Join my Beach, Please! 2027 squad: {inviteUrl}" via navigator.share so the Vibe Card image + invite link send together in one message; on desktop fallback, download the card PNG and open https://wa.me/?text=... with the pre-filled invite message and link.
+Instagram button: On mobile devices supporting Web Share Level 2 (navigator.canShare({ files: [pngFile] })), trigger navigator.share({ files: [pngFile], title: "Join my SQ▲D!", text: inviteUrl }) so Instagram Stories opens directly with the Vibe Card image loaded; on desktop fallback, auto-download sqad-vibe-card.png, copy the invite URL to clipboard, and open <https://www.instagram.com/> with a clear toast "Card downloaded & invite link copied — paste in your Story!".
+WhatsApp button: On mobile, share both files: [pngFile] AND text: f"Join my Beach, Please! 2027 squad: {inviteUrl}" via navigator.share so the Vibe Card image + invite link send together in one message; on desktop fallback, download the card PNG and open <https://wa.me/?text=>... with the pre-filled invite message and link.
 Prompt 37
 vrem acum pe crdul generat logoul sa fie updatat, si cand apas share sa mi se downa;eze sa pot posta
 Response 37
@@ -3299,7 +3208,7 @@ Update the browser tab title/favicon and remove auto-downloads from the Vibe Car
 Browser Page Title & Favicon: Change st.set_page_config(page_title=...) from "SQ△D | Beach, Please!" to "SQ▲D! | Beach, Please!" (solid triangle + exclamation mark), and set page_icon to an inline SVG data-URI of the yellow triangle (▲) emblem.
 Direct Share / Clipboard Without Auto-Download: Remove the automatic <a download="sqad-vibe-card.png"> file download trigger from the "Instagram", "WhatsApp", and "Facebook" share buttons (keep a separate explicit "Download" button only if one exists):
 On mobile (navigator.canShare({ files: [window.__sqadCardFile] })), immediately invoke navigator.share({ files: [window.__sqadCardFile], title: "SQ▲D!", text: inviteUrl }) so Instagram Stories / WhatsApp / Facebook opens directly with the Vibe Card image pre-loaded.
-On desktop (where native file-share sheets don't exist), copy the Vibe Card PNG image directly to clipboard via navigator.clipboard.write([new ClipboardItem({ "image/png": window.__sqadCardBlob })]) AND open the target platform (https://www.instagram.com/, https://wa.me/?text=..., or Facebook sharer) in a new tab with a toast "Vibe Card copied to clipboard — press Ctrl+V to paste!" (zero file download).
+On desktop (where native file-share sheets don't exist), copy the Vibe Card PNG image directly to clipboard via navigator.clipboard.write([new ClipboardItem({ "image/png": window.__sqadCardBlob })]) AND open the target platform (<https://www.instagram.com/>, <https://wa.me/?text=>..., or Facebook sharer) in a new tab with a toast "Vibe Card copied to clipboard — press Ctrl+V to paste!" (zero file download).
 Prompt 44
 acum cand apas copy link nu mi mai face link imi zice preparing, si dureaza mult samii faca cardu
 Response 44
@@ -3348,7 +3257,7 @@ Iată promptul compact în engleză pe care îl poți copia direct în Claude CL
 Plaintext
 Make the exported/shared Vibe Card PNG image an exact 1:1 visual clone of the rendered Vibe Card element on the page in app.py using the lightweight html-to-image library (keep everything else intact, minimal explanation):
 
-Replace Custom Canvas Drawing with html-to-image: Remove the separate manual 2D canvas card-drawing code and load https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js.
+Replace Custom Canvas Drawing with html-to-image: Remove the separate manual 2D canvas card-drawing code and load <https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js>.
 Fast 1:1 DOM Capture (toBlob): Target the exact rendered Vibe Card container element (id="sqad-vibe-card") and call htmlToImage.toBlob(cardEl, { pixelRatio: 2, cacheBust: true }) once on card mount to cache window.__sqadCardBlob and window.__sqadCardFile (keeping a fallback 1-second timeout so it never stalls).
 Use Identical PNG on Share: Pass that exact captured PNG blob/file to "Instagram", "WhatsApp", and "Facebook" share handlers (clipboard image write + mobile navigator.share), while keeping "Copy link" completely independent and instant.
 Prompt 47
@@ -3358,7 +3267,7 @@ Important de știut despre Instagram: aplicația nu permite niciunui site web s�
 
 Pe telefon (iOS / Android): Copiază link-ul de invite în clipboard automat și deschide imediat ecranul nativ de Share (navigator.share({ files: [cardFile], text: inviteUrl })), de unde alegi Instagram → Stories (cardul apare deja pus în Story), apoi apeși pe iconița de Sticker → Link → Paste (link-ul este deja în clipboard!).
 
-Pe desktop: Copiază imaginea PNG a cardului în clipboard (ClipboardItem) + deschide https://www.instagram.com/ într-un tab nou și afișează un mesaj clar cu link-ul gata de copiat.
+Pe desktop: Copiază imaginea PNG a cardului în clipboard (ClipboardItem) + deschide <https://www.instagram.com/> într-un tab nou și afișează un mesaj clar cu link-ul gata de copiat.
 
 Iată promptul compact în engleză (optimizat pentru consum minim de tokeni), pe care îl poți copia direct în Claude CLI:
 
@@ -3368,7 +3277,7 @@ Update the "Instagram" share button in app.py so it delivers the smoothest possi
 Copy Invite Link + Launch Native Story Share (Instagram button):
 First copy the invite URL (inviteUrl) to the user's clipboard (navigator.clipboard.writeText(inviteUrl)) so it is immediately ready to paste into Instagram's Link Sticker.
 On mobile (navigator.canShare && navigator.canShare({ files: [window.__sqadCardFile] })), immediately invoke navigator.share({ files: [window.__sqadCardFile], title: "Join my SQ▼D!", text: inviteUrl }) so Instagram Stories opens directly with the 1:1 Vibe Card PNG already loaded on the canvas, and show a brief toast: "Invite link copied! Pick Instagram → Stories, then add Link Sticker → Paste.".
-On desktop fallback (where Instagram Web does not support Story creation via Web Share), write window.__sqadCardBlob (image/png) to the clipboard via navigator.clipboard.write([new ClipboardItem({ "image/png": window.__sqadCardBlob })]), open https://www.instagram.com/ in a new tab, and display a toast with a one-click "Copy Invite Link" action ("Card copied! Paste in Instagram and attach your invite link.").
+On desktop fallback (where Instagram Web does not support Story creation via Web Share), write window.__sqadCardBlob (image/png) to the clipboard via navigator.clipboard.write([new ClipboardItem({ "image/png": window.__sqadCardBlob })]), open <https://www.instagram.com/> in a new tab, and display a toast with a one-click "Copy Invite Link" action ("Card copied! Paste in Instagram and attach your invite link.").
 Prompt 48
 este cumva posibil sa faca sa fie valabil si pe alte dispozigtive ?
 Response 48
@@ -3407,8 +3316,8 @@ Download PNG + Copy Invite Link + Open Instagram Story (Instagram button onclick
 Step 1 (Auto-Download PNG): Immediately trigger a download of the pre-cached Vibe Card PNG (<a href={cardDataUrl} download="sqad-vibe-card.png">) so the image saves straight to the user's device gallery/downloads.
 Step 2 (Copy Invite Link): Copy inviteUrl to the clipboard (navigator.clipboard.writeText(inviteUrl)) so it's ready to paste into the Story Link Sticker.
 Step 3 (Open Instagram Story Directly):
-On mobile (iOS / Android), attempt opening Instagram's Story camera deep link (window.location.href = "instagram://story-camera" with a 600ms fallback to https://www.instagram.com/create/story/ if the app isn't installed), alongside a clear toast: "Card saved & link copied! Select the card from gallery and paste your link sticker.".
-On desktop, open https://www.instagram.com/ in a new tab (window.open("https://www.instagram.com/", "_blank", "noopener")) and show the same confirmation toast.
+On mobile (iOS / Android), attempt opening Instagram's Story camera deep link (window.location.href = "instagram://story-camera" with a 600ms fallback to <https://www.instagram.com/create/story/> if the app isn't installed), alongside a clear toast: "Card saved & link copied! Select the card from gallery and paste your link sticker.".
+On desktop, open <https://www.instagram.com/> in a new tab (window.open("<https://www.instagram.com/>", "_blank", "noopener")) and show the same confirmation toast.
 Prompt 50
 gen pe story dej a sa fie poza si eu dosr sa dau upload
 Response 50
@@ -3428,7 +3337,7 @@ Update the "Instagram" share button in app.py so that on mobile it passes the Vi
 Direct Image-to-Story Injection (Instagram button onclick):
 Copy inviteUrl to clipboard (navigator.clipboard.writeText(inviteUrl)) so the invite link is ready for the Link Sticker.
 Mobile (Primary — Pre-loads Card Directly onto Instagram Story): Check navigator.canShare && navigator.canShare({ files: [window.__sqadCardFile] }) and immediately call await navigator.share({ files: [window.__sqadCardFile], title: "SQ▼D!", text: inviteUrl }). Selecting Instagram / Stories in the native share sheet drops the Vibe Card PNG straight onto the Story editor ready to post.
-Desktop Fallback (where navigator.canShare({ files }) is false): Trigger <a href={cardDataUrl} download="sqad-vibe-card.png"> to save the PNG, open https://www.instagram.com/ in a new tab, and show a toast: "Card saved & invite link copied — upload to your Story & paste link!".
+Desktop Fallback (where navigator.canShare({ files }) is false): Trigger <a href={cardDataUrl} download="sqad-vibe-card.png"> to save the PNG, open <https://www.instagram.com/> in a new tab, and show a toast: "Card saved & invite link copied — upload to your Story & paste link!".
 ma intereaza pe laptop nu pe tlf
 Pe laptop (Windows sau Mac), Instagram Web (instagram.com) nu are funcție de Story și nu permite niciunui site extern să încarce automat o poză în ecranul de postare — din motive de securitate ale browserului și ale platformei Meta.
 
@@ -3450,7 +3359,7 @@ Optimize the "Instagram" button in app.py specifically for laptop/desktop browse
 One-Click Desktop Instagram Flow (Instagram button onclick):
 Auto-Download PNG: Immediately trigger a file download (<a href={cardDataUrl} download="sqad-vibe-card.png">) so the Vibe Card image appears at the top of the user's Downloads folder for instant drag-and-drop or file selection.
 Copy Invite Link to Clipboard: Simultaneously copy inviteUrl to the clipboard (navigator.clipboard.writeText(inviteUrl)) so the user can press Ctrl+V / Cmd+V immediately.
-Open Instagram Web + Clear Toast: Open https://www.instagram.com/ in a new browser tab (window.open("https://www.instagram.com/", "_blank", "noopener")) and display a clear toast banner: "Card downloaded to Downloads & invite link copied — drag the image into Instagram and press Ctrl+V for your link!".
+Open Instagram Web + Clear Toast: Open <https://www.instagram.com/> in a new browser tab (window.open("<https://www.instagram.com/>", "_blank", "noopener")) and display a clear toast banner: "Card downloaded to Downloads & invite link copied — drag the image into Instagram and press Ctrl+V for your link!".
 Prompt 51
 ok nu mergeca nu putem pune story deci lasa asa
 Response 51
@@ -3485,7 +3394,3 @@ Politica de confidențialitate GoogleSe deschide într-o fereastră nouă
 Termenii și condițiile GoogleSe deschide într-o fereastră nouă
 Confidențialitatea ta și Aplicațiile GeminiSe deschide într-o fereastră nouă
 Imaginea încărcată nu se afișează
-
-
-
-
