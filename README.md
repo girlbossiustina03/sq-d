@@ -257,7 +257,7 @@ To avoid this, always press **Reset demo (free all tickets)** on the welcome scr
 
 ### Mobile functionality and responsiveness
 
-SQ△D works on mobile devices as well. Streamlit renders layout spacing, modals, and scrolling slightly differently in mobile browsers, so some screens can look less polished than on desktop. Further mobile UI polish is planned for future iterations.
+SQ▼D works on mobile devices as well. Streamlit renders layout spacing, modals, and scrolling slightly differently in mobile browsers, so some screens can look less polished than on desktop. Further mobile UI polish is planned for future iterations.
 
 ## Data and limitations
 
