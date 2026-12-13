@@ -4,9 +4,9 @@
 
 **Plan your Beach, Please! 2027 festival squad.**
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![Streamlit](https://img.shields.io/badge/Built_with-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Open issues](https://img.shields.io/github/issues/girlbossiustina03/sq-d?style=for-the-badge)](https://github.com/girlbossiustina03/sq-d/issues)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Streamlit](https://img.shields.io/badge/Built_with-Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Open issues](https://img.shields.io/github/issues/girlbossiustina03/sq-d?style=flat)](https://github.com/girlbossiustina03/sq-d/issues)
 
 [Features](#features) · [Run the app](#run-the-app) · [Try the demo](#try-the-demo) · [How to use it](#how-to-use-it) · [Data and limitations](#data-and-limitations)
 
