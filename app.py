@@ -3113,6 +3113,22 @@ def render_mystery_drops_tab(stats: dict) -> None:
                 if st.button("Reveal QR Pass", key=f"drop_{drop['id']}", type="secondary"):
                     st.session_state.revealed_drop = drop["code"]
 
+    if st.session_state.revealed_drop:
+        st.markdown(
+            f"""
+<div class="squad-card squad-card-gold" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+        <span class="badge yellow-badge">ACTIVE QUEST PASS</span>
+        <div style="font-weight:700; font-size:1.05rem; margin-top:6px;">Show this code to festival staff at the drop point:</div>
+    </div>
+    <div style="font-family:JetBrains Mono,monospace; font-size:1.35rem; font-weight:800; color:{NEON_YELLOW}; background:#050608; padding:10px 18px; border-radius:10px; border:1px solid {NEON_YELLOW};">
+        {st.session_state.revealed_drop}
+    </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
+
     st.markdown(
         "<div style='margin:28px 0 12px; font:700 .72rem JetBrains Mono,monospace; letter-spacing:.12em; color:#94A3B8;'>MORE MYSTERY DROPS · UNLOCKING LATER</div>",
         unsafe_allow_html=True,
@@ -3149,23 +3165,6 @@ def render_mystery_drops_tab(stats: dict) -> None:
                     unsafe_allow_html=True,
                 )
                 st.button(":material/lock:", key=f"future_drop_lock_{index}", disabled=True)
-
-    if st.session_state.revealed_drop:
-        st.markdown(
-            f"""
-<div class="squad-card squad-card-gold" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-    <div>
-        <span class="badge yellow-badge">ACTIVE QUEST PASS</span>
-        <div style="font-weight:700; font-size:1.05rem; margin-top:6px;">Show this code to festival staff at the drop point:</div>
-    </div>
-    <div style="font-family:JetBrains Mono,monospace; font-size:1.35rem; font-weight:800; color:{NEON_YELLOW}; background:#050608; padding:10px 18px; border-radius:10px; border:1px solid {NEON_YELLOW};">
-        {st.session_state.revealed_drop}
-    </div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
 
 @st.cache_data(show_spinner=False, max_entries=24)
 def build_memory_collage_html(media_files) -> str:
