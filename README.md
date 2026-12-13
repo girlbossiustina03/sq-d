@@ -125,7 +125,8 @@ streamlit run app.py --server.address 0.0.0.0
 Invite links currently use `localhost`, so they are intended for browser sessions on the same computer. Both sessions must use the same running app process to share squad changes. Use **Refresh squad** in Squad Meter to load changes made by another session.
 
 ## Try the demo
-Demo video: https://youtu.be/OEOtglnrHMo
+Demo video: https://youtu.be/OEOtglnrHMo.
+
 The app starts on a welcome screen. Click **Create Squad** to make a new group, or use **Login** and the owner code to open the preloaded demo squad.
 
 | Demo access | Value |
