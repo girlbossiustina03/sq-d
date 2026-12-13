@@ -449,8 +449,8 @@ RO_TEXT = {
     "MOSHPIT COMPATIBILITY": "COMPATIBILITATE MOSHPIT", "YOUR SHARED HEADLINER": "ARTISTUL PREFERAT AL SQUAD-ULUI",
     "LINEUP OVERLAP": "ARTIȘTI ÎN COMUN", "Squad Taste Breakdown": "Preferințele squad-ului",
     "VIRAL LOOP": "DISTRIBUIRE VIRALĂ", "Why It Converts Friends": "De ce își invită prietenii",
-    "Every member gets a custom story card matching the festival's visual identity.": "Fiecare membru primește un story personalizat în stilul vizual al festivalului.",
-    "1-Click Share to Instagram Story": "Distribuie în Instagram Story cu un singur clic",
+    "Tap <b>Generate Unique Invite Link</b> to put your join link on the card.<br>": "Apasă <b>Generate Unique Invite Link</b> ca să pui linkul de alăturare pe card.<br>",
+    "<b>Copy link</b> copies it. <b>Instagram</b>, <b>WhatsApp</b> and <b>Facebook</b> share the card with your link.": "<b>Copy link</b> îl copiază. <b>Instagram</b>, <b>WhatsApp</b> și <b>Facebook</b> distribuie cardul cu linkul tău.",
     "attaches a direct sticker link into your squad's Split &amp; Lock checkout.": "adaugă un link direct către pagina de plată Split &amp; Lock a squad-ului.",
     "Generate Unique Invite Link": "Generează un link unic de invitație", " members": " membri",
     "In-Festival Mystery Drops & Secret Quests": "Surprize misterioase și misiuni secrete la festival",
@@ -1336,6 +1336,65 @@ div[class*="st-key-tier_lock_"] button[kind="primary"] {{
     backdrop-filter: blur(14px) saturate(175%);
     -webkit-backdrop-filter: blur(14px) saturate(175%);
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.42), 0 10px 24px rgba(240,0,212,0.25) !important;
+}}
+
+/* Vibe Card format/color pickers: dark sleek, white selection, no Streamlit red */
+[class*="st-key-vibe_card_format"] button,
+[class*="st-key-vibe_card_format"] [role="radio"],
+[class*="st-key-vibe_card_format"] label,
+[class*="st-key-vibe_card_theme"] button,
+[class*="st-key-vibe_card_theme"] [role="radio"],
+[class*="st-key-vibe_card_theme"] label {{
+    background: rgba(15, 18, 26, 0.72) !important;
+    background-color: rgba(15, 18, 26, 0.72) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: rgba(255, 255, 255, 0.68) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}}
+[class*="st-key-vibe_card_format"] button:hover,
+[class*="st-key-vibe_card_format"] [role="radio"]:hover,
+[class*="st-key-vibe_card_format"] label:hover,
+[class*="st-key-vibe_card_theme"] button:hover,
+[class*="st-key-vibe_card_theme"] [role="radio"]:hover,
+[class*="st-key-vibe_card_theme"] label:hover {{
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    color: #FFFFFF !important;
+}}
+[class*="st-key-vibe_card_format"] button:focus,
+[class*="st-key-vibe_card_format"] button:focus-visible,
+[class*="st-key-vibe_card_format"] button:active,
+[class*="st-key-vibe_card_format"] button[kind="segmented_controlActive"],
+[class*="st-key-vibe_card_format"] button[kind="segmented_controlActive"]:hover,
+[class*="st-key-vibe_card_format"] button[aria-pressed="true"],
+[class*="st-key-vibe_card_format"] button[aria-checked="true"],
+[class*="st-key-vibe_card_format"] [role="radio"][aria-checked="true"],
+[class*="st-key-vibe_card_format"] [role="radio"]:active,
+[class*="st-key-vibe_card_format"] [role="radio"]:focus,
+[class*="st-key-vibe_card_format"] [role="radio"]:focus-visible,
+[class*="st-key-vibe_card_theme"] button:focus,
+[class*="st-key-vibe_card_theme"] button:focus-visible,
+[class*="st-key-vibe_card_theme"] button:active,
+[class*="st-key-vibe_card_theme"] button[kind="segmented_controlActive"],
+[class*="st-key-vibe_card_theme"] button[kind="segmented_controlActive"]:hover,
+[class*="st-key-vibe_card_theme"] button[aria-pressed="true"],
+[class*="st-key-vibe_card_theme"] button[aria-checked="true"],
+[class*="st-key-vibe_card_theme"] [role="radio"][aria-checked="true"],
+[class*="st-key-vibe_card_theme"] [role="radio"]:active,
+[class*="st-key-vibe_card_theme"] [role="radio"]:focus,
+[class*="st-key-vibe_card_theme"] [role="radio"]:focus-visible {{
+    border-color: #FFFFFF !important;
+    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}}
+[class*="st-key-vibe_card_format"] button *,
+[class*="st-key-vibe_card_format"] [role="radio"] *,
+[class*="st-key-vibe_card_theme"] button *,
+[class*="st-key-vibe_card_theme"] [role="radio"] * {{
+    color: inherit !important;
 }}
 
 /* Wrapped Story Poster */
@@ -2777,12 +2836,13 @@ def render_share_panel(
     if card_data:
         card_json = json.dumps(card_data).replace('<', '\\u003c')
         link_html = '<button id="wa" style="--c:#25D366">WhatsApp</button><button id="fb" style="--c:#1877F2">Facebook</button>'
+        download_html = '<div class="row"><button id="dl" style="--c:#39FF14">&#x2B07; Download card as PNG</button></div>'
         card_script = f"""
 const CARD = {card_json};
 function fallbackCard() {{
-  const c=document.createElement('canvas'); c.width=1080; c.height=1920; const x=c.getContext('2d');
-  x.fillStyle='#070A0E'; x.fillRect(0,0,1080,1920); x.fillStyle='#F000D4'; x.textAlign='center';
-  x.font='800 120px Arial'; x.fillText('SQ▼D!',540,900); x.font='40px Arial'; x.fillText(CARD.display_url,540,1000);
+  const c=document.createElement('canvas'); c.width=CARD.w; c.height=CARD.h; const x=c.getContext('2d');
+  x.fillStyle='#070A0E'; x.fillRect(0,0,c.width,c.height); x.fillStyle=CARD.accent; x.textAlign='center';
+  x.font='800 120px Arial'; x.fillText('SQ▲D!',c.width/2,c.height/2-60); x.font='32px Arial'; x.fillText(CARD.display_url,c.width/2,c.height/2+40);
   return new Promise(r=>c.toBlob(r,'image/png'));
 }}
 function setCard(blob) {{
@@ -2804,7 +2864,8 @@ function captureCard(attempt=0) {{
     if(attempt>=10) return Promise.reject(new Error('card not found'));
     return new Promise(r=>setTimeout(r,100)).then(()=>captureCard(attempt+1));
   }}
-  return loadH2I().then(h=>h.toBlob(el,{{pixelRatio:2,cacheBust:true}}));
+  const pr=Math.min(4,Math.max(1,CARD.w/(el.getBoundingClientRect().width||CARD.w)));
+  return loadH2I().then(h=>h.toBlob(el,{{pixelRatio:pr,cacheBust:true}}));
 }}
 window.__sqadCardBlob=null; window.__sqadCardFile=null;
 (function() {{
@@ -2842,6 +2903,16 @@ function shareCard(kind) {{
   else if(kind==='wa') {{ window.open('https://wa.me/?text='+encodeURIComponent('Join my Beach, Please! 2027 squad: '+URL_),'_blank','noopener'); }}
   else if(kind==='fb') {{ window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(URL_),'_blank','noopener'); }}
 }}
+document.getElementById('dl').onclick=()=>{{
+  say('Preparing PNG...');
+  (window.__sqadCardReady||Promise.resolve()).then(()=>{{
+    const b=window.__sqadCardBlob;
+    if(!b) {{ say('Card image is not ready - try again.'); return; }}
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=CARD.file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000); say('Card downloaded \u2713');
+  }});
+}};
 document.getElementById('ig').onclick=()=>shareCard('ig');
 document.getElementById('wa').onclick=()=>shareCard('wa');
 document.getElementById('fb').onclick=()=>shareCard('fb');
@@ -2856,6 +2927,7 @@ document.getElementById('fb').onclick=()=>shareCard('fb');
             for name, href, color in links
         )
         card_script = ""
+        download_html = ""
     page = f"""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap');
@@ -2875,6 +2947,7 @@ document.getElementById('fb').onclick=()=>shareCard('fb');
   <button id="ig" style="--c:#E1306C">Instagram</button>
   {link_html}
 </div>
+{download_html}
 <div id="msg"></div>
 <script>
 const URL_ = {json.dumps(share_url).replace('<', '\\u003c')}, TEXT = {json.dumps(text).replace('<', '\\u003c')};
@@ -2893,7 +2966,24 @@ document.getElementById('ig').onclick = async () => {{
 {card_script}
 </script>
 """
-    st.iframe(page, height=86 if card_data else 56)
+    st.iframe(page, height=120 if card_data else 56)
+
+
+CARD_FORMATS = {
+    "Story 9:16": {"ratio": "9 / 16", "w": 1080, "h": 1920, "compact": False, "file": "story"},
+    "Post 1:1": {"ratio": "1 / 1", "w": 1080, "h": 1080, "compact": True, "file": "post"},
+}
+CARD_THEMES = {
+    "Neon Pink": {"accent": "#F000D4", "accent2": "#FAD52F", "glow_a": "250,213,47", "glow_b": "240,0,212"},
+    "Beach Sun": {"accent": "#FAD52F", "accent2": "#FF8A00", "glow_a": "255,138,0", "glow_b": "250,213,47"},
+    "Ocean": {"accent": "#22D3EE", "accent2": "#FAD52F", "glow_a": "250,213,47", "glow_b": "34,211,238"},
+    "Lime": {"accent": "#39FF14", "accent2": "#F000D4", "glow_a": "240,0,212", "glow_b": "57,255,20"},
+}
+
+
+def flatten_html(markup: str) -> str:
+    """Strip indentation and blank lines so Markdown never treats HTML as a code block."""
+    return "\n".join(line.strip() for line in markup.splitlines() if line.strip())
 
 
 def generate_vibe_invite() -> None:
@@ -2905,8 +2995,20 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     """Render Tab 2: Shareable SQ▲D! Wrapped card and artist overlap analytics."""
     st.markdown("### Squad Vibe Card (Shareable Story)")
     st.caption(
-        "Auto-generated 9:16 festival pass featuring your squad's top artists."
+        "Auto-generated festival pass featuring your squad's top artists."
     )
+    fmt_col, theme_col = st.columns(2)
+    with fmt_col:
+        fmt_name = st.segmented_control(
+            "Card format", list(CARD_FORMATS), default="Story 9:16", key="vibe_card_format", label_visibility="collapsed"
+        ) or "Story 9:16"
+    with theme_col:
+        theme_name = st.segmented_control(
+            "Card colors", list(CARD_THEMES), default="Neon Pink", key="vibe_card_theme", label_visibility="collapsed"
+        ) or "Neon Pink"
+    fmt, theme = CARD_FORMATS[fmt_name], CARD_THEMES[theme_name]
+    accent, accent2 = theme["accent"], theme["accent2"]
+    compact = fmt["compact"]
 
     safe_squad = html.escape(st.session_state.squad_name.strip().upper() or "UNNAMED SQUAD")
     slug = st.session_state.squad_name.strip().lower().replace(" ", "-") or "squad"
@@ -2920,7 +3022,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         for member in st.session_state.get("members", [])
     ]
     preview_tags_html = "".join(
-        f"<div style='display:inline-flex; justify-content:center; align-items:center; gap:8px; max-width:100%; margin:4px auto; padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.06); color:#F8FAFC; font-size:.8rem;'><span style='color:{ACCENT_COLOR};'>●</span>{html.escape(member['name'])} · {html.escape(member['tag'])}</div>"
+        f"<div style='display:inline-flex; justify-content:center; align-items:center; gap:8px; max-width:100%; margin:4px auto; padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.06); color:#F8FAFC; font-size:.8rem;'><span style='color:{accent};'>●</span>{html.escape(member['name'])} · {html.escape(member['tag'])}</div>"
         for member in card_members[:6]
     ) or "<div style='color:#94A3B8; font-size:.8rem;'>Invite members to build your squad vibe tags.</div>"
     tier_progress_pct = min(100, max(0, int(stats["paid_count"] / 6 * 100)))
@@ -2928,47 +3030,70 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     card_link = make_invite_link(card_invite_token) if card_invite_token else ""
     card_link_text = html.escape(card_link) if card_link else f"sqad.app/{html.escape(slug.replace('-', ''))}"
 
+    if compact:
+        lay = {"pad": "20px 22px", "logo": 52, "pill": "6px 12px", "pill_fs": "1rem", "score": "3.2rem",
+               "score_m": "4px 0 2px", "vibe_m": "6px auto 0", "vibe_fs": "0.7rem", "hr_m": "0 0 8px",
+               "h3_fs": "1.15rem", "h3_m": "2px 0 0", "box_pad": "6px 8px", "link_fs": "0.58rem" if card_link else "0.72rem",
+               "g1_gap": "6px"}
+    else:
+        lay = {"pad": "32px 24px", "logo": 96, "pill": "9px 14px", "pill_fs": "1.15rem", "score": "4.2rem",
+               "score_m": "8px 0 4px", "vibe_m": "12px auto 0", "vibe_fs": "0.75rem", "hr_m": "0 0 14px",
+               "h3_fs": "1.45rem", "h3_m": "6px 0 0", "box_pad": "10px", "link_fs": "0.62rem" if card_link else "0.78rem",
+               "g1_gap": "14px"}
+    mono = "font-family:JetBrains Mono,monospace;"
+    extra_html = f"""
+<div style="text-align:center;">
+<div style="{mono} font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SQUAD VIBE TAGS</div>
+<div style="display:flex; flex-direction:column; align-items:center; margin-top:8px;">{preview_tags_html}</div>
+</div>
+<div style="text-align:center;">
+<div style="{mono} font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">TIER PROGRESS</div>
+<div style="height:8px; margin:10px 0 8px; background:#202532; border-radius:999px; overflow:hidden;">
+<div style="width:{tier_progress_pct}%; height:100%; background:linear-gradient(90deg, {accent}, #39FF14, {accent2});"></div>
+</div>
+<div style="{mono} font-size:0.78rem; color:#F8FAFC;">{stats['paid_count']} / 6 PAID MEMBERS</div>
+<div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:8px; color:{accent2}; {mono} font-size:0.68rem;">TIER 1 <span>•</span> TIER 2 <span>•</span> TIER 3</div>
+</div>
+"""
+    poster_style = (
+        f"aspect-ratio:{fmt['ratio']}; display:flex; flex-direction:column; justify-content:space-between; gap:6px; "
+        f"overflow:hidden; box-sizing:border-box; padding:{lay['pad']}; border-color:{accent}; "
+        f"background:radial-gradient(circle at 80% 15%, rgba({theme['glow_a']},.16), transparent 40%), "
+        f"radial-gradient(circle at 15% 85%, rgba({theme['glow_b']},.22), transparent 48%), "
+        f"linear-gradient(155deg, #070A0E 0%, #190D18 52%, #070A0E 100%); "
+        f"box-shadow:0 0 42px rgba({theme['glow_b']},.20), 0 16px 40px rgba(0,0,0,.65);"
+    )
+
     col_preview, col_info = st.columns([1, 1.25], gap="large")
     with col_preview:
         st.markdown(
-            f"""
-<div class="wrapped-poster" id="sqad-vibe-card">
-    <div style="display:flex; justify-content:space-between; font-family:JetBrains Mono,monospace; font-size:0.70rem; color:{TEXT_MUTED}; letter-spacing:0.12em;">
-        <span>{html.escape(festival)}</span>
-        <span>PASS #2027</span>
-    </div>
-    <div style="display:flex; justify-content:center; align-items:center; width:100%; margin:12px auto 16px auto;">{brand_logo(96)}</div>
-    <div style="background:{ACCENT_COLOR}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:9px 14px; border-radius:10px; font-size:1.15rem; letter-spacing:0.04em;">
-        {safe_squad}
-    </div>
-    <div class="wrapped-score">{compat_score}%</div>
-    <div style="font-family:JetBrains Mono,monospace; font-size:0.78rem; letter-spacing:0.14em; color:#E2E8F0; font-weight:700;">
-        MOSHPIT COMPATIBILITY
-    </div>
-    <div style="margin:14px auto; display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:4px 12px; font-size:0.75rem; color:{NEON_YELLOW}; font-family:JetBrains Mono,monospace;">
-        DNA: {meta['vibe']}
-    </div>
-    <hr style="border:none; border-top:1px solid rgba(255,255,255,0.12); margin:16px 0;">
-    <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SHARED HEADLINER</div>
-    <h3 style="margin:6px 0 16px 0; font-size:1.45rem; color:{ACCENT_COLOR} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
-    <div style="text-align:center; margin:18px auto 16px;">
-        <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SQUAD VIBE TAGS</div>
-        <div style="display:flex; flex-direction:column; align-items:center; margin-top:8px;">{preview_tags_html}</div>
-    </div>
-    <div style="text-align:center; margin:18px auto 16px;">
-        <div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">TIER PROGRESS</div>
-        <div style="height:8px; margin:12px 0 8px; background:#202532; border-radius:999px; overflow:hidden;">
-            <div style="width:{tier_progress_pct}%; height:100%; background:linear-gradient(90deg, {ACCENT_COLOR}, #39FF14, {NEON_YELLOW});"></div>
-        </div>
-        <div style="font-family:JetBrains Mono,monospace; font-size:0.78rem; color:#F8FAFC;">{stats['paid_count']} / 6 PAID MEMBERS</div>
-        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:8px; color:{NEON_YELLOW}; font-family:JetBrains Mono,monospace; font-size:0.68rem;">TIER 1 <span>•</span> TIER 2 <span>•</span> TIER 3</div>
-    </div>
-    <div style="margin-top:16px; font-family:JetBrains Mono,monospace; font-size:0.76rem; font-weight:700; color:#F8FAFC;">JOIN THE SQUAD</div>
-    <div style="background:rgba(0,0,0,0.45); border:1px dashed rgba(240,0,212,0.4); border-radius:10px; padding:10px; font-family:JetBrains Mono,monospace; font-size:{'0.62rem' if card_link else '0.78rem'}; color:{ACCENT_COLOR}; word-break:break-all; overflow-wrap:anywhere;">
-        {card_link_text}
-    </div>
+            flatten_html(f"""
+<div class="wrapped-poster{' fmt-post' if compact else ''}" id="sqad-vibe-card" style="{poster_style}">
+<div style="display:flex; flex-direction:column; gap:{lay['g1_gap']};">
+<div style="display:flex; justify-content:space-between; {mono} font-size:0.70rem; color:{TEXT_MUTED}; letter-spacing:0.12em;">
+<span>{html.escape(festival)}</span>
+<span>PASS #2027</span>
 </div>
-""",
+<div style="display:flex; justify-content:center; align-items:center; width:100%;">{brand_logo(lay['logo'])}</div>
+<div style="background:{accent}; color:#050608; font-family:'Space Grotesk',sans-serif; font-weight:800; padding:{lay['pill']}; border-radius:10px; font-size:{lay['pill_fs']}; letter-spacing:0.04em;">{safe_squad}</div>
+</div>
+<div>
+<div class="wrapped-score" style="font-size:{lay['score']}; margin:{lay['score_m']}; color:{accent2}; text-shadow:0 0 24px rgba({theme['glow_a']},.35);">{compat_score}%</div>
+<div style="{mono} font-size:0.78rem; letter-spacing:0.14em; color:#E2E8F0; font-weight:700;">MOSHPIT COMPATIBILITY</div>
+<div style="margin:{lay['vibe_m']}; display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:4px 12px; font-size:{lay['vibe_fs']}; color:{accent2}; {mono}">DNA: {meta['vibe']}</div>
+</div>
+<div>
+<hr style="border:none; border-top:1px solid rgba(255,255,255,0.12); margin:{lay['hr_m']};">
+<div style="{mono} font-size:0.72rem; color:{TEXT_MUTED}; letter-spacing:0.1em;">YOUR SHARED HEADLINER</div>
+<h3 style="margin:{lay['h3_m']}; padding:0; font-size:{lay['h3_fs']}; line-height:1.2; color:{accent} !important;">🔥 {html.escape(top_artist.upper())} 🔥</h3>
+</div>
+{"" if compact else extra_html}
+<div>
+<div style="{mono} font-size:0.76rem; font-weight:700; color:#F8FAFC; margin-bottom:6px;">JOIN THE SQUAD</div>
+<div style="background:rgba(0,0,0,0.45); border:1px dashed {accent}66; border-radius:10px; padding:{lay['box_pad']}; {mono} font-size:{lay['link_fs']}; line-height:1.3; color:{accent}; word-break:break-all; overflow-wrap:anywhere;">{card_link_text}</div>
+</div>
+</div>
+"""),
             unsafe_allow_html=True,
         )
 
@@ -2985,10 +3110,10 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
 <div style="margin-bottom:10px;">
     <div style="display:flex; justify-content:space-between; font-size:0.86rem; margin-bottom:4px;">
         <span style="font-weight:600; color:#F8FAFC;">{html.escape(artist)}</span>
-        <span style="font-family:JetBrains Mono,monospace; color:{ACCENT_COLOR}; font-size:0.78rem;">{count} member{'s' if count > 1 else ''}</span>
+        <span style="font-family:JetBrains Mono,monospace; color:{accent}; font-size:0.78rem;">{count} member{'s' if count > 1 else ''}</span>
     </div>
     <div style="height:8px; background:#1B222C; border-radius:999px; overflow:hidden;">
-        <div style="width:{pct}%; height:100%; background:linear-gradient(90deg, {ACCENT_COLOR}, {NEON_YELLOW}); border-radius:999px;"></div>
+        <div style="width:{pct}%; height:100%; background:linear-gradient(90deg, {accent}, {accent2}); border-radius:999px;"></div>
     </div>
 </div>
 """
@@ -2996,7 +3121,7 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
         st.markdown(
             f"""
 <div class="squad-card">
-    <span class="badge green-badge">LINEUP OVERLAP</span>
+    <span class="badge" style="background-color:{accent}; color:#050608;">LINEUP OVERLAP</span>
     <h3 style="margin:10px 0 12px 0;">Squad Taste Breakdown</h3>
     {bars_html}
 </div>
@@ -3010,8 +3135,8 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
     <span class="badge yellow-badge">VIRAL LOOP</span>
     <h3 style="margin:10px 0 6px 0;">Why It Converts Friends</h3>
     <p style="color:#CBD5E1; font-size:0.92rem; line-height:1.55; margin-bottom:0;">
-        Every member gets a custom story card matching the festival's visual identity.
-        <b>1-Click Share to Instagram Story</b> attaches a direct sticker link into your squad's Split &amp; Lock checkout.
+        Tap <b>Generate Unique Invite Link</b> to put your join link on the card.<br>
+        <b>Copy link</b> copies it. <b>Instagram</b>, <b>WhatsApp</b> and <b>Facebook</b> share the card with your link.
     </p>
 </div>
 """,
@@ -3039,6 +3164,10 @@ def render_vibe_card_tab(festival: str, meta: dict, stats: dict) -> None:
                     "festival": festival,
                     "headliner": top_artist.upper(),
                     "display_url": st.session_state.invite_link,
+                    "w": fmt["w"],
+                    "h": fmt["h"],
+                    "file": f"sqad-vibe-card-{fmt['file']}.png",
+                    "accent": accent,
                 },
             )
         else:
